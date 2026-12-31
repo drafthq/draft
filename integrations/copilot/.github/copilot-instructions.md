@@ -127,6 +127,18 @@ When user says "init draft", "build the code graph", or "draft init [refresh] [-
 
 Initialize a Draft project for Context-Driven Development.
 
+## Gates
+
+These steps come late in this file, and none of them is optional. A long session can drop the later parts of this file from context. If you cannot see a section named here, open this skill's `SKILL.md` and read that section before you act on it.
+
+- **`--graph-only` stops after the graph.** Build it and write no other file. (§ `--graph-only` Fast Path)
+- **Refresh needs approval.** Show the incremental diff and change `architecture.md` only after the user approves it. (§ Refresh Mode)
+- **Look for existing agent docs first.** Audit `CLAUDE.md`, `INVARIANTS.md`, and similar files before discovery, and always print the Context Quality Report. (§ Existing High-Quality Agent Context Audit (MANDATORY))
+- **Verify `architecture.md` before deriving from it.** Every hard check must pass before you write `.ai-context.md`. Then show the user the summary and scores before Step 2. (§ Architecture Discovery Output (End of Step 1.5))
+- **Rename only after the checks pass.** `draft.tmp/` becomes `draft/` only when every metric passes. (§ Phase 4: Quality Gate)
+- **Write every required section** of `.ai-context.md`. (§ Required Sections (all mandatory))
+- **The user approves `product.md`** before you write it. (§ Step 2: Product Definition)
+
 ## Red Flags - STOP if you're
 
 - Re-initializing a project that already has `draft/` without using `refresh` mode
@@ -3764,6 +3776,14 @@ Create a new track (feature, bug fix, or refactor) for Context-Driven Developmen
 
 **Feature Description:** $ARGUMENTS
 
+## Gates
+
+These steps come late in this file, and none of them is optional. A long session can drop the later parts of this file from context. If you cannot see a section named here, open this skill's `SKILL.md` and read that section before you act on it.
+
+- **Bug tracks: stop after the RCA.** Write the spec and plan only after the developer approves the findings. (§ Triage Step 6: Developer Checkpoint)
+- **The user confirms the spec** before you turn `spec-draft.md` into `spec.md`. (§ Step 5: Finalize Specification)
+- **The user confirms the plan** before you turn `plan-draft.md` into `plan.md`. (§ Step 7: Finalize Plan)
+
 ## Red Flags - STOP if you're
 
 - Creating a track without reading existing Draft context (product.md, tech-stack.md, .ai-context.md)
@@ -4658,6 +4678,17 @@ When user says "break into modules" or "draft decompose":
 
 You are decomposing a project or track into modules with clear responsibilities, dependencies, and implementation order.
 
+## Gates
+
+These steps come late in this file, and none of them is optional. A long session can drop the later parts of this file from context. If you cannot see a section named here, open this skill's `SKILL.md` and read that section before you act on it.
+
+- **Cite real code.** Every `Modified` or `Existing` row needs a `path:line` from a file you read in this session. (§ Step 5a: HLD Generation (Track-Scoped, Always) and § Step 5b: LLD Generation (Gated))
+- **Scaffold the HLD checklist** for `standard`, `high`, and `mission-critical` tracks. (§ Checklist Scaffolding (mandatory))
+- **Stop for approval of the HLD and LLD** before you touch the plan. (§ CHECKPOINT: HLD and LLD (MANDATORY))
+- **Stop for approval of the new plan structure** before you write `plan.md`. (§ CHECKPOINT: Plan Restructure (MANDATORY))
+- **Show the diff before you replace `architecture.md`**, and replace it only on approval. (§ Mutation Protocol for architecture.md and .ai-context.md (Project-Wide))
+- **Check your own run** before you announce completion. No `TBD` citation may remain on a `Modified` or `Existing` row. (§ Mandatory Self-Check (before completion announcement))
+
 ## MANDATORY GRAPH LOOKUP (read before any analysis)
 
 First resolve the bundled helpers:
@@ -4857,7 +4888,7 @@ For each module, define:
 - Modules should be testable in isolation
 - Each module typically contains: API, control flow, execution state, functions
 
-### CHECKPOINT (MANDATORY)
+### CHECKPOINT: Module Breakdown (MANDATORY)
 
 **STOP.** Present the module breakdown to the developer.
 
@@ -4892,7 +4923,7 @@ After modules are approved:
 4. **Generate dependency table** - Tabular format for reference
 5. **Determine implementation order** - Topological sort (implement leaves first, then dependents)
 
-### CHECKPOINT (MANDATORY)
+### CHECKPOINT: Dependency Order (MANDATORY)
 
 **STOP.** Present the dependency diagram and implementation order.
 
@@ -5097,7 +5128,7 @@ DRAFT_TOOLS="${DRAFT_PLUGIN_ROOT:-$(cat ~/.cache/draft/plugin-root 2>/dev/null)}
 
 Run unconditionally — idempotent if files are already clean.
 
-### CHECKPOINT (MANDATORY)
+### CHECKPOINT: HLD and LLD (MANDATORY)
 
 **STOP.** Present the generated `hld.md` (and `lld.md` if generated) to the developer. Call out:
 
@@ -5164,7 +5195,7 @@ When restructuring plan.md around modules, follow these rules for existing tasks
 2. Flag it for developer decision
 3. Never silently drop tasks
 
-### CHECKPOINT (MANDATORY)
+### CHECKPOINT: Plan Restructure (MANDATORY)
 
 **STOP.** Present the updated plan structure.
 
@@ -5368,6 +5399,18 @@ It owns the common execution loop and absorbs three adjacent commands when appro
 - `draft status`
 - `draft coverage`
 - `draft revert`
+
+## Gates
+
+These steps come late in this file, and none of them is optional. A long session can drop the later parts of this file from context. If you cannot see a section named here, open this skill's `SKILL.md` and read that section before you act on it.
+
+- **Apply the robustness patterns while you write the code**, one for each trigger that fits. (§ Step 3.0c: Production Robustness Patterns (REQUIRED))
+- **Tests first.** With TDD on, write a failing test before the code. If you skipped it, restart the cycle. (§ If TDD Enabled)
+- **Chunk limit.** In architecture mode, stop at about 200 changed lines and wait for the developer to approve the chunk. (§ Implementation Chunk Limit (Architecture Mode Only))
+- **Verify before you mark `[x]`.** Run the full command that proves the claim, in this session, and read its output. (§ Verification Gate (REQUIRED))
+- **One commit per task.** Commit each finished task before you start the next, staging only its files. Then read back `plan.md` and `metadata.json`, and halt if either did not update. (§ Step 4: Update Progress & Commit)
+- **Review every phase.** At a phase boundary, run the three-stage review, or the quick review if the developer picks it. Fix Critical and Important issues before the next phase. (§ Three-Stage Review (REQUIRED))
+- **Close the track properly.** Run the final review if `workflow.md` enables it, halt on blocking failures, and check that all three status files agree before you announce completion. (§ Step 6: Track Completion)
 
 ## Red Flags - STOP if you're
 
@@ -6832,6 +6875,14 @@ When user says "hunt bugs" or "draft bughunt [--track <id>]":
 
 Conduct an exhaustive bug hunt on this Git repository, enhanced by Draft context when available.
 
+## Gates
+
+These steps come late in this file, and none of them is optional. A long session can drop the later parts of this file from context. If you cannot see a section named here, open this skill's `SKILL.md` and read that section before you act on it.
+
+- **Verify every bug before you report it.** Read the code, trace the data flow, and say why it is not a false positive. (§ Bug Verification Protocol)
+- **Report every verified bug**, with or without a regression test. (§ Final Instructions)
+- **Ask before you write tests**, and never change production code. (§ Test Writing Guardrail)
+
 ## Primary Deliverable
 
 **The bug report is the primary deliverable.** Every verified bug MUST appear in the final report regardless of whether a regression test can be written. Regression tests are a supplementary output — helpful when possible, but never a filter for bug inclusion.
@@ -7974,6 +8025,15 @@ After writing all test files, validate them using the project's native toolchain
 When user says "review code" or "draft review [--track <id>] [--full]":
 
 You are conducting a code review using Draft's Context-Driven Development methodology.
+
+## Gates
+
+These steps come late in this file, and none of them is optional. A long session can drop the later parts of this file from context. If you cannot see a section named here, open this skill's `SKILL.md` and read that section before you act on it.
+
+- **Read before you report.** A grep or scanner hit is only a candidate. Open the cited file in this session first. SEC-01 to SEC-10 violations are always Critical unless they carry a `SECURITY-OVERRIDE` ticket. A Critical issue in Stage 1 means: write the report and stop, with no Stage 2. (§ Stage 1: Automated Validation)
+- **No unearned "clean".** If Stage 3 finds nothing, answer the seven questions with `file:line` evidence before you say so. (§ Adversarial Pass (mandatory when Stage 3 yields zero findings))
+- **End with next actions.** Critical findings become blocker rows, and nothing merges until they are cleared. (§ Report Closing: Next Actions (REQUIRED))
+- **Check your own run** before you print the verdict. (§ Mandatory Self-Check (before final verdict))
 
 ## MANDATORY GRAPH LOOKUP (read before any review stage)
 
@@ -11918,6 +11978,13 @@ When user says "deep review" or "draft deep-review [module]":
 
 Perform an exhaustive end-to-end lifecycle review of a service, component, or module. Ensure ACID compliance and production-grade enterprise quality. Unlike standard review commands, this operates strictly at the module level.
 
+## Gates
+
+These steps come late in this file, and none of them is optional. A long session can drop the later parts of this file from context. If you cannot see a section named here, open this skill's `SKILL.md` and read that section before you act on it.
+
+- **End with next actions.** Production-blocking findings become blocker rows. (§ Report Closing: Next Actions (REQUIRED))
+- **Check your own run** before you print the report. (§ Mandatory Self-Check (before final report))
+
 ## MANDATORY GRAPH LOOKUP (read before Phase 1)
 
 When `draft/graph/schema.yaml` exists, this skill **must** follow the graph-first lookup contract in [core/shared/graph-query.md](../../core/shared/graph-query.md) §Mandatory Lookup Contract. Deep-review uses the graph to **narrow review scope** — a key 30–50% scope reduction:
@@ -12472,6 +12539,13 @@ Save to:
 When user says "learn patterns" or "draft learn [promote|migrate|path]":
 
 Scan the codebase to discover recurring coding patterns and update `draft/guardrails.md` with learned conventions and anti-patterns. This improves future quality command accuracy by reducing false positives and catching known-bad patterns.
+
+## Gates
+
+These steps come late in this file, and none of them is optional. A long session can drop the later parts of this file from context. If you cannot see a section named here, open this skill's `SKILL.md` and read that section before you act on it.
+
+- **Stop on a conflict.** If a new pattern contradicts a learned one, show both and wait for the user to choose. (§ Step 3.5: Pattern Conflict Detection)
+- **Check your own run** before you print the summary. (§ Mandatory Self-Check (before completion summary))
 
 ## MANDATORY GRAPH LOOKUP (read before pattern scanning)
 

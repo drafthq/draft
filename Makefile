@@ -14,6 +14,7 @@ TEST_SCRIPTS = \
 	./tests/test-skill-order.sh \
 	./tests/test-skill-headers.sh \
 	./tests/test-skill-references.sh \
+	./tests/test-skill-gates.sh \
 	./tests/test-core-files.sh \
 	./tests/test-plugin-manifest.sh \
 	./tests/test-version-sync.sh \

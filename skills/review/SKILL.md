@@ -7,6 +7,15 @@ description: "Canonical review parent command. Runs the default three-stage revi
 
 You are conducting a code review using Draft's Context-Driven Development methodology.
 
+## Gates
+
+These steps come late in this file, and none of them is optional. A long session can drop the later parts of this file from context. If you cannot see a section named here, open this skill's `SKILL.md` and read that section before you act on it.
+
+- **Read before you report.** A grep or scanner hit is only a candidate. Open the cited file in this session first. SEC-01 to SEC-10 violations are always Critical unless they carry a `SECURITY-OVERRIDE` ticket. A Critical issue in Stage 1 means: write the report and stop, with no Stage 2. (§ Stage 1: Automated Validation)
+- **No unearned "clean".** If Stage 3 finds nothing, answer the seven questions with `file:line` evidence before you say so. (§ Adversarial Pass (mandatory when Stage 3 yields zero findings))
+- **End with next actions.** Critical findings become blocker rows, and nothing merges until they are cleared. (§ Report Closing: Next Actions (REQUIRED))
+- **Check your own run** before you print the verdict. (§ Mandatory Self-Check (before final verdict))
+
 ## MANDATORY GRAPH LOOKUP (read before any review stage)
 
 When `draft/graph/schema.yaml` exists, this skill **must** follow the graph-first lookup contract in [core/shared/graph-query.md](../../core/shared/graph-query.md) §Mandatory Lookup Contract. Stage 1 (Automated Validation) **starts from the graph**:

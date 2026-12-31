@@ -7,6 +7,17 @@ description: Decompose project or track into modules with dependency mapping. Pr
 
 You are decomposing a project or track into modules with clear responsibilities, dependencies, and implementation order.
 
+## Gates
+
+These steps come late in this file, and none of them is optional. A long session can drop the later parts of this file from context. If you cannot see a section named here, open this skill's `SKILL.md` and read that section before you act on it.
+
+- **Cite real code.** Every `Modified` or `Existing` row needs a `path:line` from a file you read in this session. (§ Step 5a: HLD Generation (Track-Scoped, Always) and § Step 5b: LLD Generation (Gated))
+- **Scaffold the HLD checklist** for `standard`, `high`, and `mission-critical` tracks. (§ Checklist Scaffolding (mandatory))
+- **Stop for approval of the HLD and LLD** before you touch the plan. (§ CHECKPOINT: HLD and LLD (MANDATORY))
+- **Stop for approval of the new plan structure** before you write `plan.md`. (§ CHECKPOINT: Plan Restructure (MANDATORY))
+- **Show the diff before you replace `architecture.md`**, and replace it only on approval. (§ Mutation Protocol for architecture.md and .ai-context.md (Project-Wide))
+- **Check your own run** before you announce completion. No `TBD` citation may remain on a `Modified` or `Existing` row. (§ Mandatory Self-Check (before completion announcement))
+
 ## MANDATORY GRAPH LOOKUP (read before any analysis)
 
 First resolve the bundled helpers:
@@ -206,7 +217,7 @@ For each module, define:
 - Modules should be testable in isolation
 - Each module typically contains: API, control flow, execution state, functions
 
-### CHECKPOINT (MANDATORY)
+### CHECKPOINT: Module Breakdown (MANDATORY)
 
 **STOP.** Present the module breakdown to the developer.
 
@@ -241,7 +252,7 @@ After modules are approved:
 4. **Generate dependency table** - Tabular format for reference
 5. **Determine implementation order** - Topological sort (implement leaves first, then dependents)
 
-### CHECKPOINT (MANDATORY)
+### CHECKPOINT: Dependency Order (MANDATORY)
 
 **STOP.** Present the dependency diagram and implementation order.
 
@@ -446,7 +457,7 @@ DRAFT_TOOLS="${DRAFT_PLUGIN_ROOT:-$(cat ~/.cache/draft/plugin-root 2>/dev/null)}
 
 Run unconditionally — idempotent if files are already clean.
 
-### CHECKPOINT (MANDATORY)
+### CHECKPOINT: HLD and LLD (MANDATORY)
 
 **STOP.** Present the generated `hld.md` (and `lld.md` if generated) to the developer. Call out:
 
@@ -513,7 +524,7 @@ When restructuring plan.md around modules, follow these rules for existing tasks
 2. Flag it for developer decision
 3. Never silently drop tasks
 
-### CHECKPOINT (MANDATORY)
+### CHECKPOINT: Plan Restructure (MANDATORY)
 
 **STOP.** Present the updated plan structure.
 

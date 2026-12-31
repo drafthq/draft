@@ -15,6 +15,18 @@ It owns the common execution loop and absorbs three adjacent commands when appro
 - `/draft:coverage`
 - `/draft:revert`
 
+## Gates
+
+These steps come late in this file, and none of them is optional. A long session can drop the later parts of this file from context. If you cannot see a section named here, open this skill's `SKILL.md` and read that section before you act on it.
+
+- **Apply the robustness patterns while you write the code**, one for each trigger that fits. (§ Step 3.0c: Production Robustness Patterns (REQUIRED))
+- **Tests first.** With TDD on, write a failing test before the code. If you skipped it, restart the cycle. (§ If TDD Enabled)
+- **Chunk limit.** In architecture mode, stop at about 200 changed lines and wait for the developer to approve the chunk. (§ Implementation Chunk Limit (Architecture Mode Only))
+- **Verify before you mark `[x]`.** Run the full command that proves the claim, in this session, and read its output. (§ Verification Gate (REQUIRED))
+- **One commit per task.** Commit each finished task before you start the next, staging only its files. Then read back `plan.md` and `metadata.json`, and halt if either did not update. (§ Step 4: Update Progress & Commit)
+- **Review every phase.** At a phase boundary, run the three-stage review, or the quick review if the developer picks it. Fix Critical and Important issues before the next phase. (§ Three-Stage Review (REQUIRED))
+- **Close the track properly.** Run the final review if `workflow.md` enables it, halt on blocking failures, and check that all three status files agree before you announce completion. (§ Step 6: Track Completion)
+
 ## Red Flags - STOP if you're
 
 - Implementing without an approved spec and plan

@@ -42,6 +42,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and `implement` never loaded, and opencode's skills linked to files that were
   not installed. Both now install the skills with everything they link to, plus a
   short `AGENTS.md`. CI checks this with the real hosts.
+- **Approval stops could disappear in long sessions.** After compaction Claude
+  Code keeps only the start of a skill. Eight skills had approval, commit, or
+  verification steps past that point. Each now lists them at the top, and a test
+  keeps it that way.
 - **The Gemini setup never loaded.** The README saved the pointer as
   `.gemini.md`, but Gemini CLI reads `GEMINI.md`, and the pointer named a folder
   that no installer creates.

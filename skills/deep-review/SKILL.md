@@ -7,6 +7,13 @@ description: Single-module production readiness audit (ACID, resilience, observa
 
 Perform an exhaustive end-to-end lifecycle review of a service, component, or module. Ensure ACID compliance and production-grade enterprise quality. Unlike standard review commands, this operates strictly at the module level.
 
+## Gates
+
+These steps come late in this file, and none of them is optional. A long session can drop the later parts of this file from context. If you cannot see a section named here, open this skill's `SKILL.md` and read that section before you act on it.
+
+- **End with next actions.** Production-blocking findings become blocker rows. (§ Report Closing: Next Actions (REQUIRED))
+- **Check your own run** before you print the report. (§ Mandatory Self-Check (before final report))
+
 ## MANDATORY GRAPH LOOKUP (read before Phase 1)
 
 When `draft/graph/schema.yaml` exists, this skill **must** follow the graph-first lookup contract in [core/shared/graph-query.md](../../core/shared/graph-query.md) §Mandatory Lookup Contract. Deep-review uses the graph to **narrow review scope** — a key 30–50% scope reduction:

@@ -9,6 +9,14 @@ Create a new track (feature, bug fix, or refactor) for Context-Driven Developmen
 
 **Feature Description:** $ARGUMENTS
 
+## Gates
+
+These steps come late in this file, and none of them is optional. A long session can drop the later parts of this file from context. If you cannot see a section named here, open this skill's `SKILL.md` and read that section before you act on it.
+
+- **Bug tracks: stop after the RCA.** Write the spec and plan only after the developer approves the findings. (§ Triage Step 6: Developer Checkpoint)
+- **The user confirms the spec** before you turn `spec-draft.md` into `spec.md`. (§ Step 5: Finalize Specification)
+- **The user confirms the plan** before you turn `plan-draft.md` into `plan.md`. (§ Step 7: Finalize Plan)
+
 ## Red Flags - STOP if you're
 
 - Creating a track without reading existing Draft context (product.md, tech-stack.md, .ai-context.md)

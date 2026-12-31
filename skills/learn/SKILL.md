@@ -7,6 +7,13 @@ description: Scan codebase to discover coding patterns and update draft/guardrai
 
 Scan the codebase to discover recurring coding patterns and update `draft/guardrails.md` with learned conventions and anti-patterns. This improves future quality command accuracy by reducing false positives and catching known-bad patterns.
 
+## Gates
+
+These steps come late in this file, and none of them is optional. A long session can drop the later parts of this file from context. If you cannot see a section named here, open this skill's `SKILL.md` and read that section before you act on it.
+
+- **Stop on a conflict.** If a new pattern contradicts a learned one, show both and wait for the user to choose. (§ Step 3.5: Pattern Conflict Detection)
+- **Check your own run** before you print the summary. (§ Mandatory Self-Check (before completion summary))
+
 ## MANDATORY GRAPH LOOKUP (read before pattern scanning)
 
 First resolve the bundled helpers:

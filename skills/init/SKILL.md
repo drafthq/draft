@@ -7,6 +7,18 @@ description: "Initialize Draft project context for Context-Driven Development �
 
 Initialize a Draft project for Context-Driven Development.
 
+## Gates
+
+These steps come late in this file, and none of them is optional. A long session can drop the later parts of this file from context. If you cannot see a section named here, open this skill's `SKILL.md` and read that section before you act on it.
+
+- **`--graph-only` stops after the graph.** Build it and write no other file. (§ `--graph-only` Fast Path)
+- **Refresh needs approval.** Show the incremental diff and change `architecture.md` only after the user approves it. (§ Refresh Mode)
+- **Look for existing agent docs first.** Audit `CLAUDE.md`, `INVARIANTS.md`, and similar files before discovery, and always print the Context Quality Report. (§ Existing High-Quality Agent Context Audit (MANDATORY))
+- **Verify `architecture.md` before deriving from it.** Every hard check must pass before you write `.ai-context.md`. Then show the user the summary and scores before Step 2. (§ Architecture Discovery Output (End of Step 1.5))
+- **Rename only after the checks pass.** `draft.tmp/` becomes `draft/` only when every metric passes. (§ Phase 4: Quality Gate)
+- **Write every required section** of `.ai-context.md`. (§ Required Sections (all mandatory))
+- **The user approves `product.md`** before you write it. (§ Step 2: Product Definition)
+
 ## Red Flags - STOP if you're
 
 - Re-initializing a project that already has `draft/` without using `refresh` mode

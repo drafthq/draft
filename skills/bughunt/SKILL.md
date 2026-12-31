@@ -7,6 +7,14 @@ description: "Performs an exhaustive 14-dimension bug hunt across the codebase u
 
 Conduct an exhaustive bug hunt on this Git repository, enhanced by Draft context when available.
 
+## Gates
+
+These steps come late in this file, and none of them is optional. A long session can drop the later parts of this file from context. If you cannot see a section named here, open this skill's `SKILL.md` and read that section before you act on it.
+
+- **Verify every bug before you report it.** Read the code, trace the data flow, and say why it is not a false positive. (§ Bug Verification Protocol)
+- **Report every verified bug**, with or without a regression test. (§ Final Instructions)
+- **Ask before you write tests**, and never change production code. (§ Test Writing Guardrail)
+
 ## Primary Deliverable
 
 **The bug report is the primary deliverable.** Every verified bug MUST appear in the final report regardless of whether a regression test can be written. Regression tests are a supplementary output — helpful when possible, but never a filter for bug inclusion.
