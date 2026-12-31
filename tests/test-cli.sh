@@ -5,12 +5,12 @@
 # - --version / --help / list exit 0 and name all 4 hosts
 # - every host id and alias resolves; unknown host exits non-zero
 # - install --dry-run writes ZERO files and prints the planned target
-# - real installs land the expected artifact (codex AGENTS.md), and guard
-#   refuses to overwrite without --force
+# - codex and opencode installs land prefixed skills with working links, and the
+#   guard refuses to overwrite AGENTS.md without --force
 #
 # What this does NOT test:
 # - the knowledge-graph engine fetch (network-gated; --no-graph used throughout)
-# - host-side discovery/activation (out of process)
+# - host-side discovery (tests/test-host-discovery.sh runs the real hosts)
 #
 # Usage: ./tests/test-cli.sh
 # Exit code: number of failed tests (0 = all pass)
@@ -92,27 +92,74 @@ assert "codex --dry-run names AGENTS.md" \
     "$(echo "$DRY_PLAN" | grep -q 'AGENTS.md' && echo true || echo false)"
 rm -rf "$DRY_TMP" "$DRY_HOME"
 
-# --- Real codex install + guard ---
+# --- codex / opencode: the shared skills install ---
+# Every install below sets HOME: both hosts write to ~/.agents/skills/draft.
+EXPECTED_SKILLS="$(find "$ROOT_DIR/skills" -mindepth 2 -maxdepth 2 -name SKILL.md | wc -l | tr -d ' ')"
+# Codex stops reading project docs at 32 KiB, so a larger AGENTS.md is cut off.
+CODEX_DOC_CAP=32768
+
+for host in codex opencode; do
+    echo ""
+    echo "## $host install (skills + pointer)"
+    AG_HOME="$(mktemp -d)"
+    AG_CWD="$(mktemp -d)"
+    AG_ROOT="$AG_HOME/.agents/skills/draft"
+    # What `draft install opencode` left behind before the skills were prefixed.
+    mkdir -p "$AG_ROOT/review"
+    printf -- '---\nname: review\n---\n' > "$AG_ROOT/review/SKILL.md"
+
+    ( cd "$AG_CWD" && HOME="$AG_HOME" node "$CLI" install "$host" --no-graph --force >/dev/null 2>&1 ) || true
+
+    assert "$host: AGENTS.md exists and fits Codex's 32 KiB limit" \
+        "$([[ -s "$AG_CWD/AGENTS.md" && "$(wc -c < "$AG_CWD/AGENTS.md")" -le "$CODEX_DOC_CAP" ]] && echo true || echo false)"
+    assert "$host: every skill is installed" \
+        "$([[ "$(find "$AG_ROOT" -name SKILL.md | wc -l)" -eq "$EXPECTED_SKILLS" ]] && echo true || echo false)"
+    assert "$host: the unprefixed skill from an older install is gone" \
+        "$([[ ! -e "$AG_ROOT/review" ]] && echo true || echo false)"
+
+    BAD_NAMES=""
+    while IFS= read -r f; do
+        dir="$(basename "$(dirname "$f")")"
+        name="$(sed -n 's/^name: //p' "$f" | head -1)"
+        [[ "$dir" == "$name" && ( "$name" == draft || "$name" == draft-* ) ]] || BAD_NAMES+=" $dir:$name"
+    done < <(find "$AG_ROOT/skills" -name SKILL.md 2>/dev/null)
+    assert "$host: skill names are draft-prefixed and match their folder$BAD_NAMES" \
+        "$([[ -z "$BAD_NAMES" && -f "$AG_ROOT/skills/draft-review/SKILL.md" ]] && echo true || echo false)"
+
+    LINKS=0
+    DEAD=""
+    while IFS=: read -r f link; do
+        LINKS=$((LINKS + 1))
+        target="${link#*](}"
+        [[ -e "$(dirname "$f")/${target%%#*}" ]] || DEAD+=" ${f#"$AG_ROOT/"}->$target"
+    done < <(grep -roE '\]\(\.\./[^) ]+' "$AG_ROOT" --include='*.md' --exclude-dir=templates 2>/dev/null)
+    assert "$host: every relative link in the installed files resolves$DEAD" \
+        "$([[ "$LINKS" -gt 50 && -z "$DEAD" ]] && echo true || echo false)"
+    assert "$host: skills can find the shell helpers from any project" \
+        "$([[ "$(cat "$AG_HOME/.cache/draft/plugin-root" 2>/dev/null)" == "$AG_ROOT" && -x "$AG_ROOT/scripts/tools/graph-callers.sh" ]] && echo true || echo false)"
+    rm -rf "$AG_HOME" "$AG_CWD"
+done
+
+# --- Overwrite guard ---
 echo ""
-echo "## codex install + overwrite guard"
+echo "## codex overwrite guard"
 CDX_TMP="$(mktemp -d)"
-( cd "$CDX_TMP" && node "$CLI" install codex --no-graph >/dev/null 2>&1 )
-assert "codex install writes AGENTS.md" \
-    "$([[ -f "$CDX_TMP/AGENTS.md" ]] && echo true || echo false)"
-assert "AGENTS.md is non-trivial (>100 lines)" \
-    "$([[ "$(wc -l < "$CDX_TMP/AGENTS.md" | tr -d ' ')" -gt 100 ]] && echo true || echo false)"
-if ( cd "$CDX_TMP" && node "$CLI" install codex --no-graph >/dev/null 2>&1 ); then
-    assert "re-install without --force is refused (exit non-zero)" "false"
+CDX_HOME="$(mktemp -d)"
+echo "my own rules" > "$CDX_TMP/AGENTS.md"
+if ( cd "$CDX_TMP" && HOME="$CDX_HOME" node "$CLI" install codex --no-graph >/dev/null 2>&1 ); then
+    assert "install over an existing AGENTS.md without --force is refused" "false"
 else
-    assert "re-install without --force is refused (exit non-zero)" "true"
+    assert "install over an existing AGENTS.md without --force is refused" "true"
 fi
-if ( cd "$CDX_TMP" && node "$CLI" install codex --no-graph --force >/dev/null 2>&1 ); then
+assert "a refused install leaves AGENTS.md alone and writes nothing to HOME" \
+    "$([[ "$(cat "$CDX_TMP/AGENTS.md")" == "my own rules" && -z "$(ls -A "$CDX_HOME")" ]] && echo true || echo false)"
+if ( cd "$CDX_TMP" && HOME="$CDX_HOME" node "$CLI" install codex --no-graph --force >/dev/null 2>&1 ); then
     FORCE_OK=true
 else
     FORCE_OK=false
 fi
 assert "re-install with --force succeeds (exit 0)" "$FORCE_OK"
-rm -rf "$CDX_TMP"
+rm -rf "$CDX_TMP" "$CDX_HOME"
 
 # --- cursor install copies the tree AND registers/enables the plugin ---
 echo ""

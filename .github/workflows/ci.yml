@@ -1,6 +1,6 @@
 # Continuous integration for the plugin itself.
 #
-# Four jobs, in rough order of how they have actually broken:
+# Five jobs, in rough order of how they have actually broken:
 #   install-path  — the clone-then-install sequence a new user runs. In v2.8.3 a
 #                   670 MB blob in HEAD stalled this step with no error message
 #                   and no test caught it.
@@ -8,6 +8,8 @@
 #   engine-smoke  — the graph wrappers against the real, pinned engine. Every
 #                   other graph suite uses a mock, which is how a stale Cypher
 #                   dialect list and double-counted cycles went unnoticed.
+#   host-discovery — real Codex and opencode list the installed skills. A file
+#                   check missed that Codex cut AGENTS.md at 32 KiB.
 #   lint          — shellcheck + markdownlint.
 name: CI
 
@@ -102,6 +104,28 @@ jobs:
 
       - name: Smoke test
         run: ./tests/test-engine-smoke.sh
+
+  host-discovery:
+    name: Host discovery (real Codex and opencode)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Setup Node
+        uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with:
+          node-version: '20'
+
+      # Version-pinned so a host release cannot turn an unrelated change red.
+      - name: Install the hosts
+        run: npm install -g @openai/codex@0.180.0 opencode-ai@1.19.6
+
+      - name: Hosts list every Draft skill
+        env:
+          DRAFT_REQUIRE_HOSTS: '1'
+        run: ./tests/test-host-discovery.sh
 
   lint:
     name: Lint

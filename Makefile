@@ -19,6 +19,7 @@ TEST_SCRIPTS = \
 	./tests/test-version-sync.sh \
 	./tests/test-build-integrations.sh \
 	./tests/test-cli.sh \
+	./tests/test-host-discovery.sh \
 	./tests/test-syntax-transforms.sh \
 	./tests/test-trigger-functions.sh \
 	./tests/test-error-handling.sh \
@@ -128,6 +129,4 @@ lint: ## Run shellcheck and markdownlint
 clean: ## Clean build artifacts
 	@rm -f integrations/copilot/.github/copilot-instructions.md
 	@rm -f integrations/copilot/.github/copilot-instructions.md.*
-	@rm -f integrations/agents/AGENTS.md
-	@rm -f integrations/agents/AGENTS.md.*
 	@echo "Cleaned integration build artifacts"

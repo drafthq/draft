@@ -54,7 +54,7 @@ Flags:
   --force         Overwrite an existing target
 
 GitHub Copilot / Gemini are not hosts — copy the committed instructions file directly:
-  .github/copilot-instructions.md   or   .gemini.md   from github.com/drafthq/draft`);
+  .github/copilot-instructions.md   or   integrations/gemini/.gemini.md (save it as GEMINI.md)   from github.com/drafthq/draft`);
 }
 
 function cmdInstall(args) {

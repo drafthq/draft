@@ -5,6 +5,7 @@ const fsx = require('./lib/fsx');
 const log = require('./lib/log');
 const { fetchGraph } = require('./lib/graph');
 const { writePluginRootMarker } = require('./lib/marker');
+const { installAgentSkills } = require('./lib/agent-skills');
 
 // A short ceiling so a wedged `claude --version` can't hang the installer
 // before we even reach the real (separately-timed) install steps.
@@ -55,6 +56,9 @@ function fsAction(act, ctx) {
       break;
     case 'writeFile':
       fsx.writeFile(act.dest, act.content);
+      break;
+    case 'agentSkills':
+      installAgentSkills(act.dest);
       break;
     default:
       throw new Error(`Unknown action kind: ${act.kind}`);

@@ -1,11 +1,10 @@
 'use strict';
 
-const path = require('path');
-const { asset } = require('../lib/paths');
+const { agentSkillsPlan } = require('../lib/agent-skills');
 
-// Codex reads an AGENTS.md from the repo root. Draft ships a generated AGENTS.md
-// (the full inlined methodology) — drop it in place. Guarded so we never clobber
-// an existing AGENTS.md without --force.
+// Codex discovers skills under ~/.agents/skills/ and reads AGENTS.md from the
+// repo root, but only its first 32 KiB. So the skills carry Draft, and AGENTS.md
+// is a short pointer to them.
 module.exports = {
   id: 'codex',
   label: 'OpenAI Codex',
@@ -13,21 +12,13 @@ module.exports = {
   defaultScope: 'project',
 
   plan(ctx) {
-    const dest = path.join(ctx.cwd, 'AGENTS.md');
     return {
-      targetSummary: `${dest} (project)`,
-      actions: [
-        {
-          kind: 'copyFile',
-          src: asset('integrations', 'agents', 'AGENTS.md'),
-          dest,
-          label: 'AGENTS.md',
-          guard: true,
-        },
+      ...agentSkillsPlan(ctx),
+      done: 'Draft skills installed. Start a new Codex session, then ask for $draft-review.',
+      notes: [
+        'Commit AGENTS.md so your team knows the project uses Draft. Each person installs the skills once.',
+        'Codex\'s default sandbox blocks the graph engine. Draft works without it; see "Graph features on Codex" in the README to turn it on.',
       ],
-      graph: true,
-      done: 'Wrote AGENTS.md — Codex reads it automatically from the repo root.',
-      notes: ['Commit AGENTS.md so your whole team shares the Draft methodology.'],
     };
   },
 };

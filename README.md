@@ -70,8 +70,8 @@ Each host installs the way that host actually loads extensions — no manual ste
 |------|-------------------|--------------|
 | **Claude Code** | `claude-code` | Registers the plugin via `claude plugin marketplace add` + `claude plugin install` (default `--global` / user scope). Restart Claude Code. |
 | **Cursor** | `cursor` | Default `--global`. Copies the plugin into `~/.cursor/plugins/local/draft/`, writes `.cursor-plugin/plugin.json`, registers `draft@draft-plugins` in Cursor's plugin registry, and enables it. Restart Cursor (or Developer: Reload Window). Existing installs upgrade with `draft install cursor --force`. |
-| **Codex** | `codex` | Default `--project`. Writes `./AGENTS.md`, which Codex reads automatically. |
-| **opencode** | `opencode` | Default `--project`. Writes `./AGENTS.md` + `~/.agents/skills/draft/`, both auto-discovered. |
+| **Codex** | `codex` | Installs the skills into `~/.agents/skills/draft/` as `draft-review`, `draft-init`, and so on, and writes a short `./AGENTS.md` that points to them. Start a new session. |
+| **opencode** | `opencode` | Same as Codex. |
 
 Flags: `--global` / `--project` to pick scope (`--global` is the default for `claude-code` and `cursor`; `--project` is the default for `codex` and `opencode`), `--dry-run` to preview, `--force` to overwrite, `--no-graph` to skip the graph-engine fetch.
 
@@ -105,6 +105,16 @@ Cursor requires `.cursor-plugin/plugin.json`; the `draft install cursor` command
 https://github.com/drafthq/draft.git
 ```
 
+### Graph features on Codex
+
+Codex's default sandbox blocks the graph engine, so Draft runs without its structural checks there and says so. To turn them on, approve the graph command when Codex asks, or add this to `~/.codex/config.toml` (use your own home path). It also lets sandboxed commands reach the network:
+
+```toml
+[sandbox_workspace_write]
+network_access = true
+writable_roots = ["/home/you/.cache/codebase-memory-mcp"]
+```
+
 ### GitHub Copilot
 
 Copilot reads a committed instructions file — copy it directly (not a `draft install` host):
@@ -116,8 +126,11 @@ mkdir -p .github && curl -o .github/copilot-instructions.md \
 
 ### Gemini
 
+Gemini CLI reads `GEMINI.md`. Install the skills, then save the pointer under that name:
+
 ```bash
-curl -o .gemini.md https://raw.githubusercontent.com/drafthq/draft/main/integrations/gemini/.gemini.md
+npx @drafthq/draft install opencode    # skills go to ~/.agents/skills/draft/; also writes ./AGENTS.md
+curl -o GEMINI.md https://raw.githubusercontent.com/drafthq/draft/main/integrations/gemini/.gemini.md
 ```
 
 </details>

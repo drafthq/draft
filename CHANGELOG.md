@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   An installed v0.9.0 keeps working until you update. Two costs: a graph call takes
   0.5 to 1 second instead of a few hundredths, and sandboxes that block Unix
   sockets now block the graph. See `bin/README.md`.
+- **Codex and opencode skills are now named `draft-review`, `draft-init`, and so
+  on.** Run `draft install codex --force` or `draft install opencode --force` to
+  update; this overwrites `./AGENTS.md` and replaces `~/.agents/skills/draft/`.
 - **A release tag push now publishes to npm.** `.github/workflows/release.yml`
   runs `npm publish` after the GitHub Release, from a clean checkout of the
   tag, and skips a version already on npm. The manual step it replaces was
@@ -34,6 +37,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `graph-callers.sh --transitive` said `unavailable` for a symbol that does not
   exist, and `no-match` or `unavailable` for a name that several symbols share.
   They now say `no-match`, or `ambiguous` with the candidates to choose from.
+- **`draft install codex` and `draft install opencode` did not deliver Draft.**
+  Both wrote a 1 MB `AGENTS.md`. Codex reads only the first 32 KiB, so `review`
+  and `implement` never loaded, and opencode's skills linked to files that were
+  not installed. Both now install the skills with everything they link to, plus a
+  short `AGENTS.md`. CI checks this with the real hosts.
+- **The Gemini setup never loaded.** The README saved the pointer as
+  `.gemini.md`, but Gemini CLI reads `GEMINI.md`, and the pointer named a folder
+  that no installer creates.
 - **`/draft:init` asked for a 200-400 line `.ai-context.md` while sizing it
   by tier.** The generate step and the output checklist still said 200-400
   lines, contradicting the Step 1.4.5 tier table (100-900 lines; 180-280

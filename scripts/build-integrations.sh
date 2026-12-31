@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Build integration files from skill sources
-# Generates: GitHub Copilot copilot-instructions.md, cross-host AGENTS.md
+# Generates: GitHub Copilot copilot-instructions.md
 #
 # Note: Cursor integration removed - Cursor now supports .claude-plugin/ structure natively.
 #
@@ -21,7 +21,6 @@ ROOT_DIR="$(dirname "$SCRIPT_DIR")"
 SKILLS_DIR="$ROOT_DIR/skills"
 CORE_DIR="$ROOT_DIR/core"
 COPILOT_OUTPUT="$ROOT_DIR/integrations/copilot/.github/copilot-instructions.md"
-AGENTS_OUTPUT="$ROOT_DIR/integrations/agents/AGENTS.md"
 
 # Source shared library for SKILL_ORDER, CORE_FILES, extract_body
 source "$SCRIPT_DIR/lib.sh"
@@ -46,21 +45,6 @@ transform_copilot_syntax() {
         -e 's#`@draft #`draft #g' \
         -e 's#(^|[^[:alnum:]_.-])@(architect|debugger|planner|rca|reviewer|ops|writer)([^[:alnum:]_-])#\1@workspace\3#g' \
         -e 's#(^|[^[:alnum:]_.-])@(architect|debugger|planner|rca|reviewer|ops|writer)$#\1@workspace#g'
-}
-
-# Cross-host AGENTS.md transform: same `/draft:` → `draft` and `@draft` → `draft`
-# normalization as Copilot, but agent references (@architect, @debugger, …) are
-# left intact — generic agent CLIs (codex, opencode) keep the named agents.
-transform_agents_syntax() {
-    sed -E \
-        -e 's#/draft:(<[a-z-]+>)#draft \1#g' \
-        -e 's#/draft:([a-z][a-z0-9-]*)#draft \1#g' \
-        -e 's#(^|[^[:alnum:]_.-])@draft([^[:alnum:]_.-])#\1draft\2#g' \
-        `# repeated: the separator consumed by \2 hides the 2nd of two adjacent @draft mentions from a single pass` \
-        -e 's#(^|[^[:alnum:]_.-])@draft([^[:alnum:]_.-])#\1draft\2#g' \
-        -e 's#(^|[^[:alnum:]_.-])@draft$#\1draft#g' \
-        -e 's#`@draft`#`draft`#g' \
-        -e 's#`@draft #`draft #g'
 }
 
 # ─────────────────────────────────────────────────────────
@@ -226,10 +210,8 @@ PROACTIVE
 }
 
 # ─────────────────────────────────────────────────────────
-# Build a combined-instructions integration (Copilot or AGENTS.md).
-# $1 = syntax transform function (transform_copilot_syntax | transform_agents_syntax).
-# The body, command tables, and core inlining are identical across hosts; only
-# the syntax transform differs.
+# Build the combined-instructions integration.
+# $1 = syntax transform function (transform_copilot_syntax).
 # ─────────────────────────────────────────────────────────
 
 build_integration() {
@@ -457,9 +439,7 @@ COMMON_HEADER2
 # Verification
 # ─────────────────────────────────────────────────────────
 
-# $2 describes how this build treated agent references (@architect, …) — the
-# Copilot transform rewrites them to @workspace while the AGENTS.md one keeps
-# them, so a single hardcoded line reported the opposite for one of the two.
+# $2 describes how this build treated agent references (@architect, …).
 verify_output() {
     local output_file="$1"
     local agent_refs="${2:-preserved (not stripped)}"
@@ -533,7 +513,7 @@ main() {
     echo ""
 
     # Ensure output directories exist
-    mkdir -p "$(dirname "$COPILOT_OUTPUT")" "$(dirname "$AGENTS_OUTPUT")"
+    mkdir -p "$(dirname "$COPILOT_OUTPUT")"
 
     local start_seconds=$SECONDS
 
@@ -550,24 +530,6 @@ main() {
         trap - EXIT
     else
         rm -f "$copilot_tmp"
-        trap - EXIT
-        exit 1
-    fi
-    echo ""
-
-    # Generate cross-host AGENTS.md (codex, opencode, and other AGENTS.md hosts)
-    echo "── AGENTS.md ───────────────────────────────────"
-    local agents_tmp
-    agents_tmp=$(mktemp "${AGENTS_OUTPUT}.XXXXXX")
-    trap 'rm -f "$agents_tmp"' EXIT
-    build_integration transform_agents_syntax > "$agents_tmp"
-    echo "  Generated: $AGENTS_OUTPUT"
-    if verify_output "$agents_tmp" "preserved (not stripped)"; then
-        apply_dest_mode "$agents_tmp" "$AGENTS_OUTPUT"   # mktemp is 0600
-        mv "$agents_tmp" "$AGENTS_OUTPUT"
-        trap - EXIT
-    else
-        rm -f "$agents_tmp"
         trap - EXIT
         exit 1
     fi
