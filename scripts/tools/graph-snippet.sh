@@ -62,14 +62,27 @@ unavailable() {
 
 graph_bootstrap "$REPO" || unavailable
 
-ARGS="$(jq -n --arg p "$PROJECT" --arg q "$QNAME" '{project:$p, qualified_name:$q}')"
+ARGS="$(jq -n --arg p "$PROJECT" --arg q "$QNAME" '{project:$p, qualified_name:$q, source_mode:"full"}')"
 RES="$(memory_cli get_code_snippet "$ARGS" 2>/dev/null || true)"
-[[ -n "$RES" ]] || unavailable
+if [[ -z "$RES" ]]; then
+    gq_unknown_symbol "$PROJECT" "$(gq_escape "$QNAME")" || unavailable
+    RES='{}'
+fi
 echo "$RES" | jq -e . >/dev/null 2>&1 || unavailable
+
+# The engine stopped returning metrics with the source in v0.13; they are still on
+# the node. A failed lookup leaves them null rather than failing the snippet.
+FOUND="$(jq -r 'if has("complexity") then "" else .qualified_name // "" end' <<< "$RES")"
+if [[ -n "$FOUND" ]] && METRICS="$(gq_run "$PROJECT" "$(gq_q_metrics "$(gq_escape "$FOUND")")")"; then
+    RES="$(jq --argjson m "$METRICS" '($m.rows[0] // []) as $r
+        | . + {complexity: ($r[0] | tonumber? // null),
+               transitive_loop_depth: ($r[1] | tonumber? // null)}' <<< "$RES")"
+fi
 
 # The engine field `source` carries the code text; rename to `code` to avoid
 # colliding with our provenance `source`. no-match when the engine returns an
-# object without a qualified_name/source for the requested symbol.
+# object without a qualified_name/source for the requested symbol; ambiguous, with
+# the candidates to choose from, when several symbols share the name.
 echo "$RES" | jq --arg q "$QNAME" '
     (.qualified_name // .name // null) as $found
     | {qualified_name: ($found // $q),
@@ -81,5 +94,8 @@ echo "$RES" | jq --arg q "$QNAME" '
        transitive_loop_depth: (.transitive_loop_depth // null),
        complexity: (.complexity // null),
        code: (.source // ""),
-       status: (if ($found != null or (.source // "") != "") then "ok" else "no-match" end),
-       source: "memory-graph"}'
+       status: (if ($found != null or (.source // "") != "") then "ok"
+                elif .status == "ambiguous" then "ambiguous" else "no-match" end),
+       source: "memory-graph"}
+      + (if .status == "ambiguous"
+         then {candidates: [.suggestions[] | {qualified_name, file: .file_path}]} else {} end)'

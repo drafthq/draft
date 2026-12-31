@@ -243,22 +243,57 @@ graph_bootstrap() {
     [[ -n "$PROJECT" ]] || return 1
 }
 
-# Run a codebase-memory-mcp CLI tool. Echoes the JSON result (stdout); the engine's
-# `level=...` log lines go to stderr and are discarded unless DRAFT_MEMORY_DEBUG is set.
-# Args travel on stdin: the engine deprecated positional raw JSON (0.9.0 warns it
-# "will be removed in a future release"), and that warning lands in the discarded stderr.
+# Turns the engine's columnar tables back into arrays of objects, under the field
+# names the wrappers and skills read. Since v0.13 most tools return
+# {cols:[..], rows:[[..]]}, or {cols, groups:[{qn_prefix, rows}]}; a table that
+# shares its object with metadata becomes `.results`. Row sets from query_graph
+# use `columns`, not `cols`, and pass through untouched.
+_MEMORY_EXPAND_TABLES='
+    def cell($col; $v):
+        if $col == "qn" and ($v | type) == "string"
+        then {name: ($v | split(".") | last), qualified_name: $v}
+        elif $col == "lines" and ($v | type) == "string"
+        then ($v | split("-") | map(tonumber?)) as $l | {start_line: $l[0], end_line: $l[-1]}
+        else {({nodes: "node_count", files: "file_count", calls: "call_count"}[$col] // $col): $v}
+        end;
+    def record($cols): [$cols, .] | transpose | map(cell(.[0]; .[1])) | add;
+    def table:
+        .cols as $cols
+        | [(.rows // [])[] | record($cols)]
+          + [(.groups // [])[] | .qn_prefix as $prefix | .rows[] | record($cols)
+             | .qualified_name = (if $prefix == "" then .name else "\($prefix).\(.name)" end)];
+    def expand:
+        if type != "object" then .
+        elif has("cols") then
+            table as $table
+            | del(.cols, .rows, .groups, .qn_rule)
+            | if . == {} then $table else map_values(expand) + {results: $table} end
+        else map_values(expand) end;
+    expand'
+
+# Run a codebase-memory-mcp CLI tool and echo its JSON result. Args travel on
+# stdin (the engine deprecated positional JSON); list_projects takes no required
+# argument and so never reads stdin, which leaves it only flags.
+# On failure: non-zero, no stdout, and the engine's own error on stderr — a build
+# or cache conflict with another running client is something only the user can
+# resolve. `level=` log lines are dropped unless DRAFT_MEMORY_DEBUG is set.
 # Usage: memory_cli <tool> [json-args]
 memory_cli() {
-    local tool="$1"
-    local args="${2:-{\}}"
-    if [[ -z "${MEMORY_BIN:-}" ]]; then
-        return 1
-    fi
+    local tool="$1" args="${2:-{\}}" out err rc=0
+    local -a flags=()
+    [[ -n "${MEMORY_BIN:-}" ]] || return 1
+    args="$(jq -c '. + {format: "json"}' <<< "$args")" || return 1
+    [[ "$tool" != list_projects ]] || flags=(--format json --limit 500)
+    err="$(mktemp)" || return 1
+    out="$("$MEMORY_BIN" cli "$tool" ${flags[@]+"${flags[@]}"} <<< "$args" 2>"$err")" || rc=$?
     if [[ -n "${DRAFT_MEMORY_DEBUG:-}" ]]; then
-        "$MEMORY_BIN" cli "$tool" <<< "$args"
-    else
-        "$MEMORY_BIN" cli "$tool" <<< "$args" 2>/dev/null
+        cat "$err" >&2
+    elif [[ $rc -ne 0 ]]; then
+        grep -v '^level=' "$err" >&2 || true
     fi
+    rm -f "$err"
+    [[ $rc -eq 0 ]] || return "$rc"
+    jq -c "$_MEMORY_EXPAND_TABLES" <<< "$out" 2>/dev/null
 }
 
 # Total physical RAM in MB (portable). Echoes a positive integer, or nothing.
@@ -339,7 +374,7 @@ memory_index_bounded() {
 
 # Bring a repository's engine index up to date; echo its project name.
 # Always re-indexes: the engine indexes incrementally (content-based, git-aware),
-# so an unchanged repo costs ~0.1 s. Indexing only when the project was absent
+# so an unchanged repo costs about a second. Indexing only when the project was absent
 # left every live query answering from the first index ever taken — a symbol
 # added since stayed invisible while the result still said status:"ok".
 #

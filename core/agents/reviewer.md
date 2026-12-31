@@ -26,7 +26,7 @@ Perform fast, objective static checks using grep/search across the diff:
    - [ ] No unauthorized cross-layer imports
 
 2. **Dead Code Detection**
-   - [ ] No newly exported functions/classes with 0 references
+   - [ ] No newly exported functions/classes with 0 references (confirmed by a text search — an empty graph result is not proof)
    - [ ] No unreachable code paths
 
 3. **Dependency Cycles**

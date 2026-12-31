@@ -9,7 +9,7 @@
 # which scripts/tools/_lib.sh:find_memory_bin resolves.
 #
 # Pinned by default for reproducibility; override with CMM_VERSION (a tag, e.g.
-# "v0.9.0", or "latest").
+# "v0.13.0", or "latest").
 #
 # Usage:
 #   scripts/fetch-memory-engine.sh [--dest DIR] [--force]
@@ -28,7 +28,7 @@
 set -euo pipefail
 
 REPO="DeusData/codebase-memory-mcp"
-DEFAULT_VERSION="v0.9.0"   # pinned; bump deliberately. NOTE: tag must carry the leading "v" AND have published assets (0.7.0 had none → 404).
+DEFAULT_VERSION="v0.13.0"   # pinned; bump deliberately. NOTE: tag must carry the leading "v" AND have published assets (0.7.0 had none → 404).
 VERSION="${CMM_VERSION:-$DEFAULT_VERSION}"
 DEST="$HOME/.cache/draft/bin"
 FORCE=0
@@ -105,10 +105,10 @@ fi
 pinned_sha256() {
   [[ "$VERSION" == "$DEFAULT_VERSION" ]] || return 0
   case "$1" in
-    codebase-memory-mcp-darwin-amd64.tar.gz) echo 6af3d02a27f589901fa763d3971089337bc8c9838bbed5d0cf543ca9f1a9e543 ;;
-    codebase-memory-mcp-darwin-arm64.tar.gz) echo faa02f0404230c451a9812230394481948f80183801fa5bf67044b41c2f25ed4 ;;
-    codebase-memory-mcp-linux-amd64-portable.tar.gz) echo 8459d5c9d1457f2c82de3de307ffc7641ecbba2dde893427be1e62eca8ef9b25 ;;
-    codebase-memory-mcp-linux-arm64-portable.tar.gz) echo b0a43fdaf534073c16707d72726b73b149d4c1212034b281ee8b7b2dac755107 ;;
+    codebase-memory-mcp-darwin-amd64.tar.gz) echo b09ecd25a5c48c2488372cb499ede085375eb3fd5832b6eb4560051234eab2ca ;;
+    codebase-memory-mcp-darwin-arm64.tar.gz) echo c4ec889c02b6d002173090ac12edd4e4070186b09375650bdf42336be63093ba ;;
+    codebase-memory-mcp-linux-amd64-portable.tar.gz) echo 1d5faa15a19db9237fc5ccba5820f9c8c097b9e5001e28e99df7af98614c7681 ;;
+    codebase-memory-mcp-linux-arm64-portable.tar.gz) echo 499af48ba7988bb32c5a416bb7eadf1d199224fa9f0f05133d83bb6da300e558 ;;
   esac
 }
 sha256_of() {

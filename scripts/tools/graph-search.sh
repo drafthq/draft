@@ -61,7 +61,7 @@ unavailable() {
 graph_bootstrap "$REPO" || unavailable
 
 ARGS="$(jq -n --arg p "$PROJECT" --arg q "$QUERY" --argjson n "$LIMIT" \
-    '{project:$p, query:$q, limit:$n}')"
+    '{project:$p, query:$q, limit:$n, max_output_tokens:10000000}')"
 RES="$(memory_cli search_graph "$ARGS" 2>/dev/null || true)"
 [[ -n "$RES" ]] || unavailable
 echo "$RES" | jq -e . >/dev/null 2>&1 || unavailable

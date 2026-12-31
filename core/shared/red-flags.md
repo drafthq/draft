@@ -28,6 +28,7 @@ These enforce [graph-query.md](graph-query.md) §Ground-Truth Discipline. Graph 
 - **Shipped `Citation: TBD` / `Path: TBD` / `Symbol: TBD` on a row whose Status is `Modified` or `Existing`.** TBD is reserved for `Status: New` rows with a planned path filled in. (G3)
 - **Claimed code behavior (writes / blocks / loops / fails / is the only path) from graph metadata alone.** Fan-in / fan-out / complexity scores are necessary signal, not sufficient evidence. (G4)
 - **Promoted a spec / generated an HLD or LLD / closed a review without checking that the in-scope file set covers every cost term in the problem statement.** Silent scope narrowing that excludes the named cost is the highest-impact failure class. (G5)
+- **Claimed an absence ("no callers", "dead code", "untested", "safe to change") from an empty graph result.** The engine misses real edges. Read `text_only` from the callers / impact tools, or search for the name, first. (G6)
 - **Treated a graph query result as the terminal answer.** Graph is the index; the source files are the territory. Every claim that survives to a deliverable needs at least one Read behind it.
 
 When in doubt, prefer "not yet validated against source" over an unbacked assertion. A flagged uncertainty is reviewable; a confident wrong claim is not.
@@ -37,7 +38,7 @@ When in doubt, prefer "not yet validated against source" over an unbacked assert
 1. **Graph first** — wrapper scripts (`scripts/tools/graph-arch.sh`, `graph-callers.sh`, `graph-impact.sh`, `cycle-detect.sh`, `hotspot-rank.sh`) and direct engine queries (`search_graph`, `search_code`). The gate marker `draft/graph/schema.yaml` (present = engine available) is the only committed graph file.
 2. **Generated context second** — `draft/.ai-context.md`, relevant `draft/architecture.md` slices, track-level `hld.md`/`lld.md`.
 3. **Source file reads third** — only narrowed targets identified via graph or generated context.
-4. **Filesystem `grep`/`find` last** — only after a graph miss, with the explicit fallback sentence above.
+4. **Filesystem `grep`/`find` last** — only after a graph miss, with the explicit fallback sentence above. Confirming an absence (G6) is not a fallback: it is required, and needs no sentence.
 
 Using a lower tier before a higher tier is a **Red Flag** and must be reported in the skill's Graph Usage Report (justification required).
 

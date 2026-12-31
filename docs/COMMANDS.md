@@ -90,7 +90,7 @@ scripts/tools/hotspot-rank.sh --repo .                            # fan-in ranki
 scripts/tools/cycle-detect.sh --repo .                            # dependency cycles
 ```
 
-Graph wrappers fail loud. `gq_run` requires a `.rows` array; a shapeless `{}` is `source:"unavailable"` with a non-zero exit, not a measured empty result. Do not read an empty object as "no callers / no cycles / no edges".
+Graph wrappers fail loud. `gq_run` requires a `.rows` array; a shapeless `{}` is `source:"unavailable"` with a non-zero exit, not a measured empty result. Do not read an empty object as "no callers / no cycles / no edges". A measured `no-edges` is not proof either, because the engine misses real call edges: `graph-callers.sh` and `graph-impact.sh --symbol` also return `text_only`, the source lines naming the symbol in files the graph did not link.
 
 ## Further reading
 

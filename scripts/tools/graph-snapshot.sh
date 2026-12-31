@@ -114,8 +114,8 @@ VER="$("$MEMORY_BIN" --version 2>/dev/null | awk '{print $NF}' || echo unknown)"
 # Best-effort: never aborts the write.
 CHANGES_JSON="$(memory_cli detect_changes "$(jq -n --arg p "$PROJECT" '{project:$p}')" 2>/dev/null || echo '{}')"
 echo "$CHANGES_JSON" | jq -e . >/dev/null 2>&1 || CHANGES_JSON='{}'
-CHANGED_FILES="$(echo "$CHANGES_JSON" | jq -r '.changed_count // (.changed_files | length?) // 0' 2>/dev/null || echo 0)"
-IMPACTED="$(echo "$CHANGES_JSON" | jq -r '(.impacted_symbols | length?) // 0' 2>/dev/null || echo 0)"
+CHANGED_FILES="$(echo "$CHANGES_JSON" | jq -r '.changed_total // .changed_count // (.changed_files | length?) // 0' 2>/dev/null || echo 0)"
+IMPACTED="$(echo "$CHANGES_JSON" | jq -r '.impacted_total // (.impacted_symbols | length?) // 0' 2>/dev/null || echo 0)"
 
 # YAML double-quoted scalar: escape backslashes then quotes so an unusual
 # engine version string can never corrupt the marker.

@@ -83,7 +83,10 @@ case "$q" in
   *"*1..1"*"{name:'core'}) WHERE a.name <> 'core'"*) rows '[["m.app.main","main","app.py","false"]]' ;;
   *"*1..1"*"{name:'many'}"*) rows "$(jq -nc '[range(250) | ["m.c\(.)", "c\(.)", "f\(.).py", "false"]]')" ;;
   *"*1..1"*"{name:'dup'}"*)  rows "$(jq -nc '[range(5000) | ["m.d\(. % 3)", "d\(. % 3)", "d.py", "false"]]')" ;;
+  *"*1..1"*"{name:'halfway'}"*) rows '[["m.app.main","main","app.py","false"]]' ;;
+  *"*2..2"*"{name:'halfway'}"*) echo "index is locked" >&2; exit 1 ;;
   *"(f) WHERE f.file_path = 'empty.py'"*) rows '[["empty.py"]]' ;;
+  "MATCH (f {name:'lonely'})"*) rows '[["lonely"]]' ;;
   *) rows '[]' ;;
 esac
 GRAPHMOCK
@@ -120,6 +123,21 @@ GRAPHMOCK
     sout="$(impact --symbol core)"
     assert "Symbol impact entries carry the caller's file" \
         "$(j "$sout" '.kind == "symbol" and .impacted == [{name:"main", file:"app.py", qualified:"m.app.main", hop:1}]')"
+
+    assert "One failed depth query makes the whole answer unavailable, not partial" \
+        "$(j "$(impact --symbol halfway)" '.source == "unavailable" and .impacted == []')"
+
+    # --- A dependent the graph missed is still reported ---
+    SRC="$FIXTURE/src"; mkdir -p "$SRC"
+    printf 'core()\n' | tee "$SRC/app.py" > "$SRC/missed.py"
+    printf 'lonely()\n' > "$SRC/user.py"
+    src_impact() { DRAFT_MEMORY_BIN="$GRAPH" "$TOOL" --repo "$SRC" --symbol "$1" 2>/dev/null || true; }
+    assert "Symbol impact lists lines naming it in files the graph did not link" \
+        "$(j "$(src_impact core)" '.text_only == {total:1, lines:["missed.py:1:core()"]}')"
+    assert "no-edges on a symbol carries the cross-check" \
+        "$(j "$(src_impact lonely)" '.status == "no-edges" and .text_only.lines == ["user.py:1:lonely()"]')"
+    assert "File impact has no single name to search for, so it carries none" \
+        "$(j "$fout" 'has("text_only") | not')"
 
     # --- Large results: list capped at 200, aggregates stay complete ---
     mout="$(impact --symbol many)"

@@ -898,7 +898,7 @@ The default `/draft:review` path is the baseline three-stage review:
 - Stage 2 spec compliance (track review only)
 - Stage 3 code quality
 
-When graph data exists, baseline review always includes blast-radius / hotspot impact analysis.
+When graph data exists, baseline review always includes blast-radius / hotspot impact analysis. The graph misses some real call edges, so a claim of absence ("no callers", "dead code", "safe to change") also needs a text search for the name.
 
 #### Track-Level Review
 

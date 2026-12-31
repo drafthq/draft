@@ -147,18 +147,18 @@ Draft is powered by a **local knowledge graph engine** ([codebase-memory-mcp](ht
 ```bash
 /draft:graph                                  # index the repo, write the gate marker
 scripts/tools/graph-impact.sh --file src/auth/login.go
-# → blast radius: every caller of the file's symbols (up to 3 hops) and every
-#   file that imports it, with downstream files, modules, and the code/test split
+# → blast radius: callers of the file's symbols (up to 3 hops) and files that
+#   import it, with downstream files, modules, and the code/test split
 ```
 
 | Capability | What it provides |
 |---|---|
 | **Multi-language extraction** | Tree-sitter + LSP-grade resolution across 159 languages, 100% local |
-| **Call graph** | Callers of any symbol, with a fail-loud status that tells "no callers" apart from "unknown symbol", so review/bughunt never read a miss as a clean result |
-| **Impact analysis** | Everything that depends on a file or symbol through calls and imports, by hop, with downstream files, affected modules, and the code/test split — answers *"what breaks if I change this?"* |
+| **Call graph** | Callers of any symbol, plus the source lines that name it in files the graph did not link. No call graph is complete, so Draft checks the text before it says "no callers" |
+| **Impact analysis** | What depends on a file or symbol through calls and imports, by hop, with downstream files, affected modules, and the code/test split — answers *"what breaks if I change this?"* |
 | **Cycle detection** | Flags circular call dependencies before they bite |
 | **Hotspot ranking** | Fan-in plus measured complexity, so high-risk symbols get extra scrutiny |
-| **Incremental indexing** | git-aware, content-based; every query refreshes the index first (~0.1 s when nothing changed), so answers include your uncommitted edits |
+| **Incremental indexing** | git-aware, content-based; every query refreshes the index first (about 1 s when nothing changed), so answers include your uncommitted edits |
 | **Track impact memory** | `metadata.json.impact` snapshots each completed track's blast radius — `/draft:new-track` flags overlap with recent work |
 
 The graph powers `/draft:graph` and `/draft:impact`, enriches `/draft:bughunt` and `/draft:review`, and is consumed by skills via `core/shared/graph-query.md`. The engine is installed via [`scripts/fetch-memory-engine.sh`](scripts/fetch-memory-engine.sh); the deterministic shell helpers live under [`scripts/tools/`](scripts/tools/).

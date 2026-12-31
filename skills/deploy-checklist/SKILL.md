@@ -15,7 +15,7 @@ When `draft/graph/schema.yaml` exists, this skill **must** follow the graph-firs
 2. Run `"$DRAFT_TOOLS/cycle-detect.sh" --repo .` (and query `"$DRAFT_TOOLS/graph-arch.sh" --repo .` for the module overview) to ensure no fresh cycles were introduced after HLD sign-off.
 3. Run `"$DRAFT_TOOLS/hotspot-rank.sh" --repo .` — any hotspot in the diff escalates the Resiliency row of Phase 0.
 
-Filesystem `grep` is reserved for source-text scans (migration file names, flag-key strings). Module/impact discovery goes through the graph.
+Filesystem `grep` is reserved for source-text scans (migration file names, flag-key strings). Module/impact discovery goes through the graph. Confirming that something has no callers, dependents or tests is the exception: the graph misses real edges, so check the source text too ([graph-query.md](../../core/shared/graph-query.md) rule **G6**).
 
 ## Red Flags — STOP if you're
 

@@ -4,13 +4,14 @@
 # graph-tooling-v2 Phase 6. Wraps the engine's ingest_traces to close the
 # static/dynamic gap — dynamic dispatch the static graph misses (e.g. closures,
 # reflection, virtual calls). This is a WRITE path and is gated behind
-# --experimental. NOTE: in engine v0.9.0 ingest_traces is accepted but runtime
-# edge creation is "not yet implemented" — the engine returns its status verbatim.
+# --experimental. The engine's status is returned verbatim, including how many
+# records matched indexed symbols.
 #
 # Usage:
 #   scripts/tools/graph-traces.sh ingest --repo DIR --file TRACES.json --experimental
 #
-# TRACES.json is a JSON array of trace records (engine-defined shape).
+# TRACES.json is a non-empty JSON array (max 10000) of {"caller": Q, "callee": Q} or
+# {"path": [Q, ...]} records, where Q is an indexed qualified name.
 #
 # Output: the engine's raw ingest_traces JSON; {"source":"unavailable"} (exit 2)
 # when the engine is unavailable; exit 1 on invocation error or missing
@@ -39,8 +40,8 @@ Flags:
   --experimental  Required acknowledgement — this is a write/experimental path.
   --help          Show this help.
 
-NOTE: engine v0.9.0 accepts traces but runtime edge creation is not yet
-implemented; the engine's status is returned verbatim.
+Records are {"caller": Q, "callee": Q} or {"path": [Q, ...]}, where Q is an
+indexed qualified name. The engine's status is returned verbatim.
 
 Output: raw engine JSON; {"source":"unavailable"} (exit 2) when unavailable.
 EOF

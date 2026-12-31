@@ -71,7 +71,7 @@ Draft's differentiator depends on a binary published by a third party ([DeusData
 | Version pinned | Yes — `DEFAULT_VERSION` in `scripts/fetch-memory-engine.sh`. Bumps are deliberate commits, never floating. `CMM_VERSION` overrides per-install. An install at another version is replaced on the next fetch, and `verify-graph-binary.sh` / `graph-preflight.sh` warn when the resolved engine (e.g. one on `$PATH`) is off-pin. |
 | SHA-256 verified | Yes. The default version's four platform archives are checked against hashes **pinned in the script** (a replaced release asset fails even if the release's own `checksums.txt` agrees). Other versions are checked against the release's `checksums.txt` when it lists the archive. A **mismatch is always fatal.** |
 | Missing checksum | Applies only to non-default versions: **warns and installs by default.** Set `DRAFT_STRICT_VERIFY=1` to make an unverifiable download fatal instead. |
-| Signature / attestation | **No.** There is no code signing or SLSA provenance today. Verification is checksum-only. |
+| Signature / attestation | Published, **not checked by Draft.** Since 0.13.0 the release archives carry GitHub attestations, including SLSA build provenance that names the upstream release workflow. The installer still verifies checksums only. To check it yourself: `gh attestation verify <archive> --repo DeusData/codebase-memory-mcp`. |
 | Source available | Yes — the engine is open source at [DeusData/codebase-memory-mcp](https://github.com/DeusData/codebase-memory-mcp). |
 | Reproducible build | Not verified by Draft. We check the archive matches the publisher's checksum, not that the checksum matches the source. |
 
@@ -80,7 +80,12 @@ Be explicit about the residual risk: a pinned checksum proves the download match
 ### What the engine does at runtime
 
 - Reads the repository you point it at and writes a SQLite graph under its own cache.
-- Runs entirely locally as Draft invokes it (`cli` mode). No API key, no telemetry endpoint, no outbound calls during indexing or querying — verified under `strace` for `index_repository` and queries on 0.9.0 (zero `connect()` calls, no spawned `curl`).
+- Runs entirely locally as Draft invokes it (`cli` mode). No API key, no telemetry endpoint, no outbound calls during indexing or querying — verified under `strace` for `index_repository` and queries on 0.13.0 (the only `connect()` calls are to local Unix sockets).
+- Since 0.13.0 every `cli` call goes through a per-account background process that the engine starts itself and that exits when idle. Three effects:
+  - While it runs, it serves the engine's own web UI on `127.0.0.1:9749`, reachable only from your machine. To turn that off: `codebase-memory-mcp config set ui_enabled false`. Draft does not change this setting for you.
+  - A sandbox that blocks Unix sockets or writes to `~/.cache/codebase-memory-mcp` makes the graph `unavailable`. Codex's default sandbox does; the README shows how to allow it.
+  - Two engine builds, or two values of `CBM_CACHE_DIR`, cannot run at the same time. The second call fails with the engine's error on stderr and is reported as `unavailable`.
+- A call takes about 0.5 to 1 second, up from a few hundredths of a second on 0.9.0, because the engine checks its own binary each time.
 - The binary does embed an update checker (`api.github.com/.../releases/latest`) and `update` / `install` subcommands for its own MCP-server workflow. Draft never runs the server or those subcommands.
 - Draft uses the network exactly once, in `fetch-memory-engine.sh`, to download the release archive.
 

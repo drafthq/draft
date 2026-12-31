@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Graph engine updated from v0.9.0 to v0.13.0.** It misses far
+  fewer callers: of 93 functions that are called in Flask and httpx, it found no
+  caller for 1, where v0.9.0 found none for 20. The wrappers now read its new
+  output format, follow its pages to the end, and print its error messages.
+  An installed v0.9.0 keeps working until you update. Two costs: a graph call takes
+  0.5 to 1 second instead of a few hundredths, and sandboxes that block Unix
+  sockets now block the graph. See `bin/README.md`.
 - **A release tag push now publishes to npm.** `.github/workflows/release.yml`
   runs `npm publish` after the GitHub Release, from a clean checkout of the
   tag, and skips a version already on npm. The manual step it replaces was
@@ -18,6 +25,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **"No callers" could be wrong.** The graph misses some real calls, and skills
+  treated an empty result as proof. `graph-callers.sh` and `graph-impact.sh
+  --symbol` now also return `text_only`: source lines that name the symbol in
+  files the graph did not link. Skills must check the text before they call code
+  dead, untested, or safe to change (rule G6 in `core/shared/graph-query.md`).
+- **Graph tools blamed the engine for ordinary answers.** `graph-snippet.sh` and
+  `graph-callers.sh --transitive` said `unavailable` for a symbol that does not
+  exist, and `no-match` or `unavailable` for a name that several symbols share.
+  They now say `no-match`, or `ambiguous` with the candidates to choose from.
 - **`/draft:init` asked for a 200-400 line `.ai-context.md` while sizing it
   by tier.** The generate step and the output checklist still said 200-400
   lines, contradicting the Step 1.4.5 tier table (100-900 lines; 180-280

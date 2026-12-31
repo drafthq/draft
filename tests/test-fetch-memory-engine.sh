@@ -236,8 +236,8 @@ assert "bin/README.md has a Trust story section" \
     "$(grep -q '^## Trust story' "$DOC" && echo true || echo false)"
 assert "documents DRAFT_STRICT_VERIFY" \
     "$(grep -q 'DRAFT_STRICT_VERIFY' "$DOC" && echo true || echo false)"
-assert "states there is no signing / provenance" \
-    "$(grep -qi 'no code signing or SLSA provenance' "$DOC" && echo true || echo false)"
+assert "states that attestations are published but not checked by Draft" \
+    "$(grep -q 'Published, \*\*not checked by Draft' "$DOC" && echo true || echo false)"
 assert "documents the opt-out path" \
     "$(grep -q 'DRAFT_MEMORY_DISABLE' "$DOC" && echo true || echo false)"
 assert "documents a stall contingency" \

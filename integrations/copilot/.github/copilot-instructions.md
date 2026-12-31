@@ -6578,7 +6578,7 @@ When `draft/graph/schema.yaml` exists, this skill **must** follow the graph-firs
 2. Run `"$DRAFT_TOOLS/cycle-detect.sh" --repo .` (and query `"$DRAFT_TOOLS/graph-arch.sh" --repo .` for the module overview) to ensure no fresh cycles were introduced after HLD sign-off.
 3. Run `"$DRAFT_TOOLS/hotspot-rank.sh" --repo .` — any hotspot in the diff escalates the Resiliency row of Phase 0.
 
-Filesystem `grep` is reserved for source-text scans (migration file names, flag-key strings). Module/impact discovery goes through the graph.
+Filesystem `grep` is reserved for source-text scans (migration file names, flag-key strings). Module/impact discovery goes through the graph. Confirming that something has no callers, dependents or tests is the exception: the graph misses real edges, so check the source text too ([graph-query.md](../../core/shared/graph-query.md) rule **G6**).
 
 ## Red Flags — STOP if you're
 
@@ -7994,7 +7994,7 @@ DRAFT_TOOLS="${DRAFT_PLUGIN_ROOT:-$(cat ~/.cache/draft/plugin-root 2>/dev/null)}
 2. For each changed file with non-trivial diff size, run `"$DRAFT_TOOLS/graph-impact.sh" --repo . --file <path>` to obtain the affected module set deterministically.
 3. For each public symbol modified, run `"$DRAFT_TOOLS/graph-callers.sh" --repo . --symbol <name>` to enumerate downstream callers before judging breaking-change severity.
 
-Filesystem `grep` is reserved for source-text scans (string literals, log messages, regex matches in code) — not for discovering modules, files, or callers when the graph can answer.
+Filesystem `grep` is reserved for source-text scans (string literals, log messages, regex matches in code) — not for discovering modules, files, or callers when the graph can answer. Confirming that something has no callers, dependents or tests is the exception: the graph misses real edges, so check the source text too ([graph-query.md](../../core/shared/graph-query.md) rule **G6**).
 
 When `draft/graph/schema.yaml` does **not** exist, the graph checks do not run and must be reported as not run — never inferred from grep. See Step 0.
 
@@ -8416,7 +8416,7 @@ For the files changed in the diff, perform static checks using `grep` or similar
    - Include a `Blast Radius` line in the Stage 1 report summary: `Blast Radius: HIGH | MEDIUM | STANDARD — <N> changed files affect high-fanIn modules: [file list]`
    - If any changed file is HIGH IMPACT: escalate Stage 3 thoroughness (check all callers of changed functions) and note this in the report header
 - **Architecture Conformance:** Search for pattern violations documented in `draft/.ai-context.md`. (e.g. `import * from 'database'` in a React component).
-- **Dead Code:** Check for newly exported functions/classes in the diff that have 0 references across the codebase.
+- **Dead Code:** Check for newly exported functions/classes in the diff that have 0 references across the codebase. `status: no-edges` is not enough: `text_only.lines` must show nothing but the definition (rule **G6**).
 - **Dependency Cycles:** Trace the import chains for new imports to ensure no circular dependencies (e.g., A → B → C → A) are introduced.
 - **Graph Boundary Check** (if `draft/graph/schema.yaml` exists) `[RC-013]`:
    - For each changed file, identify its module from the graph
@@ -11705,7 +11705,7 @@ DRAFT_TOOLS="${DRAFT_PLUGIN_ROOT:-$(cat ~/.cache/draft/plugin-root 2>/dev/null)}
 1. Always run `"$DRAFT_TOOLS/hotspot-rank.sh" --repo .` for every changed file (Step 2 blast-radius pre-check below).
 2. If a finding spans more than one file, run `"$DRAFT_TOOLS/graph-callers.sh" --repo . --symbol <name>` to enumerate the call sites before claiming "no other usages".
 
-Filesystem `grep` is reserved for source-text scans (literal strings, regex patterns). Symbol and caller discovery go through the graph.
+Filesystem `grep` is reserved for source-text scans (literal strings, regex patterns). Symbol and caller discovery go through the graph. Confirming that something has no callers, dependents or tests is the exception: the graph misses real edges, so check the source text too ([graph-query.md](../../core/shared/graph-query.md) rule **G6**).
 
 ## Red Flags — STOP if you're
 
@@ -11938,7 +11938,7 @@ DRAFT_TOOLS="${DRAFT_PLUGIN_ROOT:-$(cat ~/.cache/draft/plugin-root 2>/dev/null)}
 3. Run `"$DRAFT_TOOLS/cycle-detect.sh" --repo .` and flag any cycle that includes the audited module as Architecture Resilience finding.
 4. Run `"$DRAFT_TOOLS/hotspot-rank.sh" --repo .` to identify high-fanIn files inside the module — these get deeper inspection.
 
-Filesystem `grep` is reserved for source-text scans (API contract strings, secret patterns, log message audits). Module enumeration and caller tracing go through the graph.
+Filesystem `grep` is reserved for source-text scans (API contract strings, secret patterns, log message audits). Module enumeration and caller tracing go through the graph. Confirming that something has no callers, dependents or tests is the exception: the graph misses real edges, so check the source text too ([graph-query.md](../../core/shared/graph-query.md) rule **G6**).
 
 ## Red Flags - STOP if you're
 
@@ -13394,11 +13394,11 @@ DRAFT_TOOLS="${DRAFT_PLUGIN_ROOT:-$(cat ~/.cache/draft/plugin-root 2>/dev/null)}
 When `draft/graph/schema.yaml` exists, this skill **must** follow the graph-first lookup contract in [core/shared/graph-query.md](../../core/shared/graph-query.md) §Mandatory Lookup Contract. During Steps 3–4 (Isolate, Diagnose):
 
 1. Locate the suspect file's module via `"$DRAFT_TOOLS/graph-arch.sh" --repo .` before tracing data flow.
-2. Use `"$DRAFT_TOOLS/graph-callers.sh" --repo . --symbol <fn>` to enumerate call sites of suspect functions — not `grep`.
+2. Use `"$DRAFT_TOOLS/graph-callers.sh" --repo . --symbol <fn>` to enumerate call sites of suspect functions, and read its `text_only.lines` for callers the graph missed.
 3. Use `"$DRAFT_TOOLS/graph-impact.sh" --repo . --file <path>` to size the blast radius before proposing a fix.
 4. Run `"$DRAFT_TOOLS/hotspot-rank.sh" --repo .` to know whether the file is high-fanIn (any fix needs extra caution).
 
-Filesystem `grep` is reserved for source-text scans (literal error strings, stack-trace symbols when the graph misses). Use the fallback sentence on graph miss.
+Filesystem `grep` is reserved for source-text scans (literal error strings, stack-trace symbols when the graph misses). Use the fallback sentence on graph miss. Confirming that something has no callers, dependents or tests is the exception: the graph misses real edges, so check the source text too ([graph-query.md](../../core/shared/graph-query.md) rule **G6**).
 
 ## Red Flags — STOP if you're
 
@@ -16448,7 +16448,7 @@ The default `draft review` path is the baseline three-stage review:
 - Stage 2 spec compliance (track review only)
 - Stage 3 code quality
 
-When graph data exists, baseline review always includes blast-radius / hotspot impact analysis.
+When graph data exists, baseline review always includes blast-radius / hotspot impact analysis. The graph misses some real call edges, so a claim of absence ("no callers", "dead code", "safe to change") also needs a text search for the name.
 
 #### Track-Level Review
 
@@ -18115,7 +18115,7 @@ Any code-touching skill that needs to discover files, modules, symbols, callers,
 1. **Graph first** — live engine queries via the query tools (`scripts/tools/graph-callers.sh`, `graph-impact.sh`, `cycle-detect.sh`, `hotspot-rank.sh`, `mermaid-from-graph.sh`), which drive the local `codebase-memory-mcp` engine on demand. Draft is **engine-only**: there is no committed machine-readable graph to read — `draft/graph/` holds only `schema.yaml` (the gate marker).
 2. **Generated context second** — `draft/.ai-context.md`, relevant `draft/architecture.md` slices, track-level `hld.md`/`lld.md`.
 3. **Source file reads third** — narrow via tiers 1–2, then **Read** the candidate files. Reading is **not optional**: see §Ground-Truth Discipline below.
-4. **Filesystem `grep`/`find`/`rg` last** — only after an explicit graph miss.
+4. **Filesystem `grep`/`find`/`rg` last** — only after an explicit graph miss, or to confirm an absence (rule **G6** below), which is always required and is never a Red Flag.
 
 **If a lower tier is used before a higher tier, that is a Red Flag** ([red-flags.md](red-flags.md)). The skill must report it in its Graph Usage Report footer (see below) with justification.
 
@@ -18141,6 +18141,12 @@ The following rules apply to every code-touching skill output. They are non-nego
 
 **G5. Scope-vs-problem coverage check before promote.** Before promoting `spec-draft.md` → `spec.md`, before generating `hld.md` / `lld.md`, and before declaring a review / audit complete: enumerate the cost / behavior / risk terms in the problem statement, and confirm that the in-scope file set (per G2) covers each. If any term is not covered, surface the gap before commit — do not silently ship a scope that excludes the named cost.
 
+**G6. No claim of absence from the graph alone.** The engine misses real edges, so an empty result means "none found", not "none exist". Before writing "no callers", "nothing depends on this", "dead code", "untested", or "safe to change / remove / rename", search the source text for the name and read the hits:
+
+- `graph-callers.sh` and `graph-impact.sh --symbol` run that search themselves. Read every line in `text_only.lines`; each one is a possible caller the graph missed. `text_only: null` means the search failed, so run it yourself.
+- For everything else (`graph-impact.sh --file`, `graph-hierarchy.sh`, `graph-tests.sh`, `graph-errors.sh`), run `git grep -nw <name>`. For a file, search for the name other files import it by.
+- If `text_only.total` is larger than the 50 lines shown, or the name is too common to check, say the caller list is incomplete.
+
 ### Self-check (run before emitting the Graph Usage Report)
 
 Append the answers to your scratch notes; the skill output need not include them unless asked.
@@ -18150,6 +18156,7 @@ Append the answers to your scratch notes; the skill output need not include them
 3. Did I declare anything in-scope or out-of-scope? If yes, did I Read at least one file in that path? (yes / list)
 4. Did I make a claim about what code does (writes / blocks / loops / fails) based only on graph metadata? (no / list)
 5. Does the in-scope set cover every cost term in the problem statement? (yes / list gaps)
+6. Did I claim that something has no callers, no dependents, no tests, or is safe to change without a text search for its name? (no / list)
 
 A single "no" / "list" answer is a halt — fix and re-check before output.
 
@@ -18158,7 +18165,7 @@ A single "no" / "list" answer is a halt — fix and re-check before output.
 Use this recipe whenever the user names a concept, feature, or domain term ("in-memory shuffle", "auth flow", "ingest pipeline") and you need to locate the implementing files. **Run it before any filesystem search.**
 
 1. **Concept → modules** — query the engine for the package list (`scripts/tools/graph-arch.sh --repo . | jq -r '.packages[].name'`) and cross-reference `draft/.ai-context.md` (module headings). Record the candidate module list. For an **intent/concept** name (not an exact symbol), start with semantic search: `scripts/tools/graph-search.sh --repo . --query "<concept>"` returns ranked candidate symbols directly.
-2. **Concept → symbols/callers** — for a named function, run `scripts/tools/graph-callers.sh --repo . --symbol <name>` to find call sites, and `scripts/tools/graph-impact.sh --repo . --symbol <name>` for transitive dependents. These are the authoritative structural answers.
+2. **Concept → symbols/callers** — for a named function, run `scripts/tools/graph-callers.sh --repo . --symbol <name>` to find call sites, and `scripts/tools/graph-impact.sh --repo . --symbol <name>` for transitive dependents. What they return is reliable; what they leave out is not (rule **G6**).
 3. **Modules → risk ranking** — rank with `scripts/tools/hotspot-rank.sh --repo . [--top N]`. High-fanIn symbols are the most likely entry points for impact.
 4. **Concept → public API** — for API-shaped concepts, read the engine's `.routes` (`get_architecture` output, detected HTTP/gRPC/GraphQL routes) for matching service surface.
 5. **Graph miss → grep fallback** — only if steps 1–4 return nothing relevant, emit the fallback sentence and use `grep`/`find`. Narrow the search by file extension and exclude `node_modules`, `vendor`, `dist`, `build`, `.git`.
@@ -18228,28 +18235,31 @@ matter when consuming them:
 **Fail-loud status.** Symbol-scoped wrappers (`graph-callers`, `graph-impact`,
 `graph-snippet`, `graph-tests --symbol`, `graph-hierarchy --symbol/--derived`,
 `graph-errors`)
-emit a `status` field that distinguishes the three real outcomes — never read a
-bare `[]` as a confirmed true negative:
+emit a `status` field that distinguishes the real outcomes — never read a bare
+`[]` as proof that nothing is there:
 
 | `status` | Meaning |
 |---|---|
 | `ok` | node found, edges returned |
-| `no-edges` | node exists but has no matching edge (a *real* negative) |
+| `ambiguous` | several symbols share the name (`graph-snippet`, `graph-callers --transitive`). Rerun with one of the qualified names in `candidates` |
+| `no-edges` | node exists, and the graph found no matching edge. **Not proof that none exists** — apply rule **G6** |
 | `no-match` | the named symbol was not found at all (check the name / try `--qualified`) |
 | `unavailable` | engine could not be resolved, or engine returned shapeless/non-row JSON (exit 2) |
 
 **Shapeless JSON is unavailable.** `gq_run` requires `has("rows") and (.rows|type=="array")`. A bare `{}` (or any object without a `.rows` array) is not a measured empty result — wrappers emit `source:"unavailable"` and a non-zero exit. Do not read `{}` as "no callers / no cycles / no edges". `graph-impact`, `graph-callers`, and `mermaid-from-graph` also require their tool-shaped object; a failed snapshot refresh does not rewrite `schema.yaml`.
 
-**Verified engine param shapes** (engine v0.9.0 — the runtime source of truth is
+**Verified engine param shapes** (engine v0.13.0, as returned through `graph-query.sh --tool` — the runtime source of truth is
 `get_graph_schema`; do not hardcode a property set):
 
 ```bash
-get_code_snippet '{"project":P,"qualified_name":"pkg.Mod.Class.method"}'   # → source + callers/callees counts + transitive_loop_depth
-search_graph     '{"project":P,"query":"order submission to broker","limit":5}'  # → {results:[{name,qualified_name,label,file_path,rank}]}
-trace_path       '{"project":P,"function_name":"submit_order","depth":3,"direction":"both"}'  # depth-bounded caller EXPANDER, not an A→B pathfinder
-detect_changes   '{"project":P}'    # → {changed_files, changed_count, impacted_symbols, depth}
-get_graph_schema '{"project":P}'    # → {node_labels:[{label,count,properties}], edge_types:[{type,count}]}
+get_code_snippet '{"project":P,"qualified_name":"pkg.Mod.Class.method"}'   # → source + callers/callees counts
+search_graph     '{"project":P,"query":"order submission to broker","limit":5}'  # → {results:[{name,qualified_name,label,file,start_line,end_line,rank}]}
+trace_path       '{"project":P,"function_name":"submit_order","depth":3,"direction":"both"}'  # depth-bounded caller EXPANDER, not an A→B pathfinder; add "include_tests":true for test callers
+detect_changes   '{"project":P}'    # → {changed_files, changed_total, impacted:[{qn,label,file,hop}], impacted_total, impacted_modules}
+get_graph_schema '{"project":P}'    # → {node_labels:[{label,count}], edge_types:[{type,count}]}
 ```
+
+Tools called this way return one page: check `has_more` / `truncated`, and pass a larger `limit` and `max_output_tokens` when you need the rest. The dedicated wrappers and `--cypher` already return every row.
 
 **Cypher dialect — keep queries inside the SAFE set:**
 
@@ -18258,13 +18268,17 @@ get_graph_schema '{"project":P}'    # → {node_labels:[{label,count,properties}
   (`[:R*1..3]`, fixed depth `[:R*2..2]`); relationship-type alternation `[:A|B]`;
   `coalesce()`; `DISTINCT`; `count(x)`, `count(DISTINCT x)`; `WITH`-grouping
   aggregation.
-- ❌ UNSAFE: comparing one property against another (`a.x < b.x`), `NOT EXISTS(...)`,
-  `NOT (pattern)`, path variables (`p=(...)`, `length(p)`) — all rejected; and
-  multi-pattern joins (`MATCH (a)…, (b)…`), which parse but ignore `RETURN` and
-  `LIMIT`. `graph-query.sh --cypher` returns the engine's raw error, not a silent
-  empty — but the builders never emit these forms.
-- ⚠️ `LIMIT` applies before `DISTINCT`: `RETURN DISTINCT … LIMIT n` can return
-  fewer than n rows while more exist. Judge truncation on raw rows.
+- ✅ Also works on the pinned engine: `NOT EXISTS { (f)<-[:CALLS]-() }` (anti-join,
+  braces required), and comparing two properties with `=`, or with `<`/`>` when
+  both are numeric.
+- ❌ UNSAFE: ordering two **string** properties (`a.name < b.name`), which runs and
+  **silently returns no rows**; and `NOT EXISTS(...)` with parentheses,
+  `NOT (pattern)`, path variables (`p=(...)`, `length(p)`) and multi-pattern joins
+  (`MATCH (a)…, (b)…`), which are rejected (`source:"unavailable"`). The builders
+  never emit these forms.
+- ⚠️ Up to engine v0.9, `LIMIT` applied before `DISTINCT`, so `RETURN DISTINCT …
+  LIMIT n` could return fewer than n rows while more existed. The builders judge
+  truncation on raw rows, which holds on either version.
 
 **Caveats consumers must respect:**
 
@@ -18278,7 +18292,7 @@ get_graph_schema '{"project":P}'    # → {node_labels:[{label,count,properties}
   --untested` cap their output and report `"truncated": true` when the cap is
   hit — results are a sample, not exhaustive.
 - **`graph-tests --untested`** is a set difference (exported symbols minus TESTS
-  targets) because the dialect has no anti-join; coverage depends on the engine
+  targets); coverage depends on the engine
   resolving test→symbol links, which varies by language/framework.
 
 ## Pre-Check
@@ -18322,7 +18336,7 @@ Live queries go through the shell tools under `scripts/tools/`, which drive the 
 "$DRAFT_TOOLS/graph-callers.sh" --repo . --symbol <name>
 ```
 
-Output: `{symbol, callers[{name, file}], source}`. Use when enumerating call sites before claiming "no other usages" or judging breaking-change severity.
+Output: `{symbol, callers[{name, file}], text_only{total, lines}, status, source}`. Use when enumerating call sites before claiming "no other usages" or judging breaking-change severity. `text_only.lines` are source lines naming the symbol in files with no caller listed: read them before calling the list complete (rule **G6**). The definition itself appears there; that one is expected.
 
 ### Impact — blast radius of a file or symbol
 
@@ -18331,7 +18345,7 @@ Output: `{symbol, callers[{name, file}], source}`. Use when enumerating call sit
 "$DRAFT_TOOLS/graph-impact.sh" --repo . --symbol <name>    # dependents (transitive callers) of a function
 ```
 
-Output: `{target, kind, impacted[{name, file, qualified, hop}], downstream_files, affected_modules, max_depth, by_category{code,test}, status, truncated, source}`. `impacted` lists each dependent once at its nearest hop (default depth 3), capped at 200 with `truncated:true`; the aggregates always cover the full set. `status` is `ok`, `no-edges` (target known, nothing depends on it), or `no-match` (target unknown to the graph — check the path). Use when sizing risk before modifying a file or symbol, especially high-fan-in hotspots.
+Output: `{target, kind, impacted[{name, file, qualified, hop}], downstream_files, affected_modules, max_depth, by_category{code,test}, status, truncated, source}`, plus `text_only` for `--symbol` (as for callers). `impacted` lists each dependent once at its nearest hop (default depth 3), capped at 200 with `truncated:true`; the aggregates always cover the full set. `status` is `ok`, `no-edges` (target known, no dependent found — see rule **G6**), or `no-match` (target unknown to the graph — check the path). Use when sizing risk before modifying a file or symbol, especially high-fan-in hotspots.
 
 ### Hotspots — fan-in ranking
 
@@ -18483,7 +18497,7 @@ The engine indexes C/C++, Go, Python, TypeScript/JS, and more (tree-sitter, 159 
 | No engine resolvable (or `DRAFT_MEMORY_DISABLE=1`) | Skip graph indexing in init; all skills proceed without graph data; tools emit `source: unavailable` |
 | Engine present but a query fails, or returns shapeless `{}` | Treat as unavailable — never as a true-negative empty result; skills proceed without graph data |
 | `draft/graph/schema.yaml` exists | Engine is wired — use live query tools as needed during the run |
-| Engine index out of date | Every wrapper re-indexes incrementally (content-based, git-aware) before it queries — ~0.1 s on an unchanged repo — so live answers track the working tree, including the run's own edits. `graph-snapshot.sh` (or init) also refreshes the `schema.yaml` marker. |
+| Engine index out of date | Every wrapper re-indexes incrementally (content-based, git-aware) before it queries — about 1 s on an unchanged repo — so live answers track the working tree, including the run's own edits. `graph-snapshot.sh` (or init) also refreshes the `schema.yaml` marker. |
 
 </core-file>
 
@@ -19217,6 +19231,7 @@ These enforce [graph-query.md](graph-query.md) §Ground-Truth Discipline. Graph 
 - **Shipped `Citation: TBD` / `Path: TBD` / `Symbol: TBD` on a row whose Status is `Modified` or `Existing`.** TBD is reserved for `Status: New` rows with a planned path filled in. (G3)
 - **Claimed code behavior (writes / blocks / loops / fails / is the only path) from graph metadata alone.** Fan-in / fan-out / complexity scores are necessary signal, not sufficient evidence. (G4)
 - **Promoted a spec / generated an HLD or LLD / closed a review without checking that the in-scope file set covers every cost term in the problem statement.** Silent scope narrowing that excludes the named cost is the highest-impact failure class. (G5)
+- **Claimed an absence ("no callers", "dead code", "untested", "safe to change") from an empty graph result.** The engine misses real edges. Read `text_only` from the callers / impact tools, or search for the name, first. (G6)
 - **Treated a graph query result as the terminal answer.** Graph is the index; the source files are the territory. Every claim that survives to a deliverable needs at least one Read behind it.
 
 When in doubt, prefer "not yet validated against source" over an unbacked assertion. A flagged uncertainty is reviewable; a confident wrong claim is not.
@@ -19226,7 +19241,7 @@ When in doubt, prefer "not yet validated against source" over an unbacked assert
 1. **Graph first** — wrapper scripts (`scripts/tools/graph-arch.sh`, `graph-callers.sh`, `graph-impact.sh`, `cycle-detect.sh`, `hotspot-rank.sh`) and direct engine queries (`search_graph`, `search_code`). The gate marker `draft/graph/schema.yaml` (present = engine available) is the only committed graph file.
 2. **Generated context second** — `draft/.ai-context.md`, relevant `draft/architecture.md` slices, track-level `hld.md`/`lld.md`.
 3. **Source file reads third** — only narrowed targets identified via graph or generated context.
-4. **Filesystem `grep`/`find` last** — only after a graph miss, with the explicit fallback sentence above.
+4. **Filesystem `grep`/`find` last** — only after a graph miss, with the explicit fallback sentence above. Confirming an absence (G6) is not a fallback: it is required, and needs no sentence.
 
 Using a lower tier before a higher tier is a **Red Flag** and must be reported in the skill's Graph Usage Report (justification required).
 
@@ -24555,7 +24570,7 @@ Perform fast, objective static checks using grep/search across the diff:
    - [ ] No unauthorized cross-layer imports
 
 2. **Dead Code Detection**
-   - [ ] No newly exported functions/classes with 0 references
+   - [ ] No newly exported functions/classes with 0 references (confirmed by a text search — an empty graph result is not proof)
    - [ ] No unreachable code paths
 
 3. **Dependency Cycles**

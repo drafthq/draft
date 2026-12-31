@@ -12,13 +12,13 @@
 #                                a `query` field in --json is scanned for write
 #                                verbs exactly like --cypher.
 #
-# Dialect limits (engine v0.9.0 — see _graph_queries.sh for the full list):
+# Dialect limits (engine v0.13.0 — see _graph_queries.sh for the full list):
 #   SAFE   : comparisons against a literal, `STARTS WITH`, `AND`/`OR`,
 #            variable-length `[:R*1..3]`, rel-type alternation `[:A|B]`,
 #            `coalesce()`, `DISTINCT`, `count(...)`, WITH-aggregation.
-#   UNSAFE : property-to-property comparison, NOT EXISTS(...), NOT (pattern),
-#            path variables, multi-pattern joins. LIMIT applies before DISTINCT.
-# Passthrough returns the engine's raw error, not a silent empty result.
+#   UNSAFE : ordering two string properties (silently empty), NOT EXISTS(...),
+#            NOT (pattern), path variables, multi-pattern joins.
+# A rejected query prints the engine's error on stderr, not a silent empty result.
 #
 # Usage:
 #   scripts/tools/graph-query.sh --repo DIR --cypher 'MATCH (n) RETURN n LIMIT 5'
@@ -53,8 +53,8 @@ Flags:
                  `query` field is write-verb checked like --cypher.
   --help         Show this help.
 
-Dialect: avoid property-to-property comparison, NOT EXISTS, NOT(pattern), path
-variables, multi-pattern joins. LIMIT applies before DISTINCT.
+Dialect: avoid ordering two string properties, NOT EXISTS(...), NOT (pattern),
+path variables, multi-pattern joins.
 
 Output: raw engine JSON on success; {"source":"unavailable"} (exit 2) when the
 engine is unavailable; exit 1 on invocation error or a rejected write verb.

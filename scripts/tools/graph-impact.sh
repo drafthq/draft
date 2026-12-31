@@ -9,13 +9,18 @@
 #   scripts/tools/graph-impact.sh --repo DIR (--file PATH | --symbol NAME) [--depth N]
 #
 # Output: JSON {target, kind, impacted:[{name,file,qualified,hop}], downstream_files,
-#   affected_modules, max_depth, by_category:{code,test}, status, truncated, source}.
+#   affected_modules, max_depth, by_category:{code,test}, status, truncated, source,
+#   text_only (--symbol only)}.
 #   `impacted` lists each dependent once at its nearest hop, capped at 200; the
 #   aggregates always cover the full set. `truncated` is true when the list was
 #   capped or the engine row limit was hit. A module is a file's top-level path
 #   segment ("." for root files), as in classify-files.sh.
-#   status = ok | no-edges (target known, nothing depends on it) | no-match
-#            (target unknown to the graph)
+#   status = ok | no-edges (target known, no dependent found) | no-match
+#            (target unknown to the graph). no-edges is not proof that nothing
+#            depends on it: the engine misses edges.
+#   text_only = {total, lines}: source lines naming the symbol in files outside
+#            downstream_files (max 50; null if the search failed). Read them
+#            before calling a change safe.
 #   source = "memory-graph" | "unavailable"
 #
 # Exit codes: 0 OK, 1 invocation error, 2 graph engine unavailable.
@@ -44,7 +49,9 @@ Flags:
   --help         Show this help.
 
 Output: JSON {target, kind, impacted, downstream_files, affected_modules,
-max_depth, by_category, status, truncated, source}. Exit 2 when engine unavailable.
+max_depth, by_category, status, truncated, source}, plus text_only for --symbol:
+source lines naming it in files the graph did not link. Exit 2 when engine
+unavailable.
 EOF
 }
 
@@ -84,31 +91,42 @@ else
     DEPENDENTS=gq_q_dependents_file; EXISTS=gq_q_file_exists
 fi
 
-# Accumulate {q,name,file,test,hop} JSONL in a temp file: the row sets of a hot
-# target can exceed argv limits.
-ROWS="$(mktemp)"
-trap 'rm -f "$ROWS"' EXIT
-TRUNC=false
+# One query per depth (0 = importers), up to four at a time: since engine v0.13
+# every call costs most of a second before it does any work.
+PAGES="$(mktemp -d)"
+trap 'rm -rf "$PAGES"' EXIT
+page() { gq_run "$PROJECT" "$2" > "$PAGES/$1" || : > "$PAGES/failed"; }
+[[ -z "$FILE" ]] || page 0 "$(gq_q_importers "$T_ESC")" &
 for ((k = 1; k <= DEPTH; k++)); do
-    R="$(gq_run "$PROJECT" "$("$DEPENDENTS" "$T_ESC" "$k")")" || unavailable "$TARGET" "$KIND"
-    [[ "$(gq_rows_len "$R")" -lt "$GQ_DEP_LIMIT" ]] || TRUNC=true
-    jq -c --argjson k "$k" '.rows[] | {q:(.[0] // ""), name:(.[1] // ""), file:(.[2] // ""),
-        test:((.[3] | tostring) == "true"), hop:$k}' <<< "$R" >> "$ROWS"
+    (( k % 4 )) || wait
+    page "$k" "$("$DEPENDENTS" "$T_ESC" "$k")" &
 done
-if [[ -n "$FILE" ]]; then
-    R="$(gq_run "$PROJECT" "$(gq_q_importers "$T_ESC")")" || unavailable "$TARGET" "$KIND"
-    [[ "$(gq_rows_len "$R")" -lt "$GQ_DEP_LIMIT" ]] || TRUNC=true
-    jq -c '.rows[] | {q:"", name:.[0], file:.[0], test:false, hop:1}' <<< "$R" >> "$ROWS"
-fi
+wait
+[[ ! -e "$PAGES/failed" ]] || unavailable "$TARGET" "$KIND"
 
-# Nothing depends on it: a true negative only if the graph knows the target.
+# Accumulate {q,name,file,test,hop} JSONL in a file: the row sets of a hot target
+# can exceed argv limits.
+ROWS="$PAGES/rows"
+: > "$ROWS"
+TRUNC=false
+for page in "$PAGES"/[0-9]*; do
+    [[ -f "$page" ]] || continue
+    k="$(basename "$page")"
+    [[ "$(jq '.rows | length' "$page")" -lt "$GQ_DEP_LIMIT" ]] || TRUNC=true
+    jq -c --argjson k "$k" '.rows[]
+        | if $k == 0 then {q:"", name:.[0], file:.[0], test:false, hop:1}
+          else {q:(.[0] // ""), name:(.[1] // ""), file:(.[2] // ""),
+                test:((.[3] | tostring) == "true"), hop:$k} end' "$page" >> "$ROWS"
+done
+
+# No dependent found: tell a known target from one the graph has never seen.
 STATUS=ok
 if [[ ! -s "$ROWS" ]]; then
     EX="$(gq_run "$PROJECT" "$("$EXISTS" "$T_ESC")")" || unavailable "$TARGET" "$KIND"
     if [[ "$(gq_rows_len "$EX")" -gt 0 ]]; then STATUS=no-edges; else STATUS=no-match; fi
 fi
 
-jq -s --arg t "$TARGET" --arg kind "$KIND" --arg status "$STATUS" --argjson trunc "$TRUNC" '
+RESULT="$(jq -s --arg t "$TARGET" --arg kind "$KIND" --arg status "$STATUS" --argjson trunc "$TRUNC" '
     (group_by([.q, .file]) | map(min_by(.hop))) as $u
     | ($u | map(.file) | map(select(. != "")) | unique) as $files
     | ($u | map(select(.test) | .file) | unique) as $tests
@@ -121,4 +139,9 @@ jq -s --arg t "$TARGET" --arg kind "$KIND" --arg status "$STATUS" --argjson trun
        by_category: {code: ($files - $tests | length), test: ($tests | length)},
        status: $status,
        truncated: ($trunc or ($u | length) > 200),
-       source: "memory-graph"}' "$ROWS"
+       source: "memory-graph"}' "$ROWS")"
+if [[ -n "$SYMBOL" ]]; then
+    TEXT_ONLY="$(gq_text_only "$REPO_ABS" "$SYMBOL" "$(jq -c .downstream_files <<< "$RESULT")")"
+    RESULT="$(jq --argjson text "$TEXT_ONLY" '. + {text_only: $text}' <<< "$RESULT")"
+fi
+printf '%s\n' "$RESULT"

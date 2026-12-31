@@ -58,7 +58,15 @@ def fb(n):
 
 def fc(n):
     return fa(n - 1) if n else 0
+
+
+def gate(n):
+    if n:
+        return fa(n)
+    return 0
 PY
+# The engine outlines containers of 200+ lines unless told to return the source.
+{ echo "class Big:"; for i in $(seq 210); do echo "    x$i = $i"; done; } > "$REPO/big.py"
 git -C "$REPO" init -q
 git -C "$REPO" add .
 git -C "$REPO" -c user.email=t@t -c user.name=t commit -qm fixture
@@ -96,6 +104,31 @@ assert "hotspots: ranked from the live graph with enrichment" \
 
 out="$("$TOOLS/graph-query.sh" --repo "$REPO" --cypher "MATCH (f) WHERE f.name <> 'zzz' AND f.name = 'core' RETURN f.name LIMIT 5" 2>/dev/null || true)"
 assert "dialect: <> against a literal parses and filters" "$(j "$out" '.rows == [["core"]]')"
+
+# Result shapes the wrappers read, beyond query_graph rows.
+out="$("$TOOLS/graph-callers.sh" --repo "$REPO" --symbol helper --transitive 2>/dev/null || true)"
+assert "transitive: main reaches helper at hop 2" \
+    "$(j "$out" '.status == "ok" and any(.callers[]; .name == "main" and .hop == 2)')"
+out="$("$TOOLS/graph-callers.sh" --repo "$REPO" --symbol nope --transitive 2>/dev/null || true)"
+assert "transitive: an unknown symbol is no-match" "$(j "$out" '.status == "no-match"')"
+out="$("$TOOLS/graph-search.sh" --repo "$REPO" --query helper 2>/dev/null || true)"
+assert "search: a hit carries name, file and start line" \
+    "$(j "$out" 'any(.results[]; .name == "helper" and .file == "lib.py" and .start_line == 1)')"
+qn="$("$TOOLS/graph-search.sh" --repo "$REPO" --query gate 2>/dev/null | jq -r 'first(.results[] | select(.name == "gate") | .qualified_name)')"
+out="$("$TOOLS/graph-snippet.sh" --repo "$REPO" --qualified "$qn" 2>/dev/null || true)"
+assert "snippet: source, call counts and complexity are measured" \
+    "$(j "$out" '.status == "ok" and (.code | startswith("def gate")) and .callees == 1 and .complexity == 1 and .transitive_loop_depth == 0')"
+out="$("$TOOLS/graph-snippet.sh" --repo "$REPO" --qualified Big 2>/dev/null || true)"
+assert "snippet: a long class comes back whole" "$(j "$out" '.status == "ok" and (.code | contains("x210 = 210"))')"
+out="$("$TOOLS/graph-arch.sh" --repo "$REPO" 2>/dev/null || true)"
+assert "arch: packages carry the fields the skills read" \
+    "$(j "$out" 'any(.packages[]; .name == "lib" and .node_count > 0 and has("fan_in") and has("fan_out"))')"
+
+# Large results: the engine pages its output, so ask for more rows than one
+# default page holds.
+{ echo 'from lib import helper'; for i in $(seq 1 300); do printf '\n\ndef many_%d():\n    return helper(%d)\n' "$i" "$i"; done; } > "$REPO/many.py"
+out="$("$TOOLS/graph-query.sh" --repo "$REPO" --cypher "MATCH (a)-[:CALLS]->(b {name:'helper'}) WHERE a.name STARTS WITH 'many_' RETURN a.name LIMIT 5000" 2>/dev/null || true)"
+assert "paging: all 300 callers are returned, not the first page" "$(j "$out" '(.rows | length) == 300')"
 
 # memory_cli directly: the wrappers discard engine stderr even under DRAFT_MEMORY_DEBUG.
 err="$(DRAFT_MEMORY_DEBUG=1 memory_cli list_projects '{}' 2>&1 >/dev/null || true)"
