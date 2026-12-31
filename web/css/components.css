@@ -622,6 +622,15 @@
 .c-str { color: #9ec1ff; }
 .c-flag { color: var(--accent-amber); }
 
+.launch-video {
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--bg-pane);
+    box-shadow: var(--shadow-lg);
+}
+
 @media (max-width: 768px) {
     .terminal-body { font-size: 0.76rem; padding: 1rem; min-height: 180px; }
     .code-block pre { font-size: 0.74rem; }

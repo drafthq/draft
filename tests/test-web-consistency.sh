@@ -7,6 +7,7 @@
 #   theme script
 # - Pages that render the shared nav load the script that drives it
 # - Every internal link and in-page anchor resolves
+# - The homepage video and its poster exist
 # - Every shipped script parses
 # - scripts/build-book.sh reproduces the committed book pages
 #
@@ -117,6 +118,18 @@ assert "every internal href resolves to a file" \
     "$(echo "$link_report" | head -n 1 | grep -q 'broken=0 ' && echo true || echo false)"
 assert "every in-page and homepage anchor resolves to an id" \
     "$(echo "$link_report" | head -n 1 | grep -q 'dangling=0' && echo true || echo false)"
+
+echo ""
+echo "## Launch video"
+# The link check above reads href only, so a missing video or poster would ship.
+video_tag="$(tr '\n' ' ' < web/index.html | grep -o '<video[^>]*>' || true)"
+video_missing=0
+for attr in src poster; do
+    file="$(sed -n "s/.* $attr=\"\([^\"]*\)\".*/\1/p" <<< "$video_tag")"
+    [[ -n "$file" && -s "web/$file" ]] || { video_missing=$((video_missing + 1)); echo "   $attr does not resolve: '$file'"; }
+done
+assert "homepage video and its poster resolve to files ($video_missing missing)" \
+    "$([[ "$video_missing" == "0" ]] && echo true || echo false)"
 
 echo ""
 echo "## Shipped scripts parse"
