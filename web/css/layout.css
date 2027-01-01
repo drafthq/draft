@@ -220,7 +220,8 @@
     .hero-actions { flex-direction: column; align-items: stretch; }
     .hero-actions .btn { justify-content: center; }
     .problem-grid, .comparison, .team-flow { grid-template-columns: 1fr; }
-    .bento-grid > *, .bento-grid > .bento-wide,     .side-nav { display: none; }
+    .bento-grid > *, .bento-grid > .bento-wide { grid-column: 1 / -1; }
+    .side-nav { display: none; }
     .footer-inner { grid-template-columns: 1fr; gap: 2rem; }
     .footer-bottom { flex-direction: column; align-items: flex-start; }
 }
