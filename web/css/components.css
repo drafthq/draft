@@ -247,6 +247,7 @@
     pointer-events: none;
 }
 .side-dot:hover::after { opacity: 1; }
+@media (max-width: 768px) { .side-nav { display: none; } }
 
 /* ============================================================
    BUTTONS
