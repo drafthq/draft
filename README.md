@@ -44,7 +44,7 @@ No setup required for the first run: on an un-indexed repo it reviews the diff a
 
 Free. No API keys. No paid tier. No vendor lock-in. Catches the 3 bugs you missed before they hit your reviewer.
 
-> *Demo coming soon — for now, [watch the 8-minute walkthrough](https://www.youtube.com/watch?v=gBSwFEFVd7Y).*
+> *[Watch the 22-second video](https://getdraft.dev/#video), or [the 8-minute walkthrough](https://www.youtube.com/watch?v=gBSwFEFVd7Y).*
 
 ---
 

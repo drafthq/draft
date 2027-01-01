@@ -386,6 +386,7 @@
     .tb-cell:nth-child(3n) { border-right: none; }
     .tb-cell { border-bottom: 1px solid var(--border); }
     .hero-install { width: 100%; }
+    .hero-extra-divider { display: none; }
     .console-live span { display: none; }
     .cf-cats { margin-left: 0; }
 }
